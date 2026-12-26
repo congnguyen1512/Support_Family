@@ -1,10 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:family_guard/core/constants/app_colors.dart';
-import 'package:family_guard/core/constants/app_routes.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
+import 'package:family_guard/features/tracking/data/member_tracking_loader.dart';
+import 'package:family_guard/features/tracking/domain/day_route.dart';
+import 'package:family_guard/features/tracking/presentation/screens/family_map_screen.dart';
 import 'package:family_guard/features/tracking/presentation/screens/member_tracking/member_tracking_models.dart';
+import 'package:family_guard/features/tracking/presentation/widgets/member_route_map.dart';
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
@@ -12,13 +16,11 @@ import 'package:latlong2/latlong.dart';
 class RoutePlaybackScreen extends StatefulWidget {
   const RoutePlaybackScreen({super.key, required this.args});
 
-  final MemberTrackingArgs args;
+  final MemberTrackingArgs? args;
 
-  static MemberTrackingArgs fromRoute(BuildContext context) {
+  static MemberTrackingArgs? fromRoute(BuildContext context) {
     final routeArgs = ModalRoute.of(context)?.settings.arguments;
-    return routeArgs is MemberTrackingArgs
-        ? routeArgs
-        : const MemberTrackingArgs.adultFallback();
+    return routeArgs is MemberTrackingArgs ? routeArgs : null;
   }
 
   @override
@@ -30,22 +32,26 @@ class _RoutePlaybackScreenState extends State<RoutePlaybackScreen>
   static const double _defaultSpeed = 2;
   static const double _basePlaybackSeconds = 18;
 
-  final Distance _distance = const Distance();
   late final AnimationController _controller;
-  late double _progress;
+  double _progress = 0;
   double _speed = _defaultSpeed;
+  DateTime _day = DateTime.now();
+  DayRoute? _route;
+  bool _failed = false;
 
   bool get _isPlaying => _controller.isAnimating;
+
+  bool get _isToday => DateUtils.isSameDay(_day, DateTime.now());
+
+  String get _dayLabel => _isToday
+      ? 'Hôm nay'
+      : '${_day.day.toString().padLeft(2, '0')}/'
+            '${_day.month.toString().padLeft(2, '0')}/${_day.year}';
 
   @override
   void initState() {
     super.initState();
-    _progress = _progressFromTimeLabel(
-      widget.args.timeLabel,
-      widget.args.playbackStartLabel,
-      widget.args.playbackEndLabel,
-    );
-    _controller = AnimationController(vsync: this, value: _progress)
+    _controller = AnimationController(vsync: this)
       ..addListener(() {
         setState(() => _progress = _controller.value);
       })
@@ -54,6 +60,7 @@ class _RoutePlaybackScreenState extends State<RoutePlaybackScreen>
           setState(() {});
         }
       });
+    _loadDay();
   }
 
   @override
@@ -62,153 +69,200 @@ class _RoutePlaybackScreenState extends State<RoutePlaybackScreen>
     super.dispose();
   }
 
+  Future<void> _loadDay() async {
+    final args = widget.args;
+    if (args == null) {
+      return;
+    }
+    final day = _day;
+    _controller.stop();
+    setState(() {
+      _route = null;
+      _failed = false;
+    });
+    try {
+      final route = await MemberTrackingLoader.loadDay(args.memberId, day);
+      if (!mounted || day != _day) {
+        return;
+      }
+      _controller.value = 0;
+      setState(() => _route = route);
+    } catch (_) {
+      if (mounted && day == _day) {
+        setState(() => _failed = true);
+      }
+    }
+  }
+
+  void _showOnMap() {
+    final args = widget.args;
+    if (args != null) {
+      openMemberOnMap(context, args.memberId);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final currentPoint = _interpolatePoint(widget.args.routeHistory, _progress);
-    final currentTimeLabel = _timeLabelForProgress(
-      _progress,
-      widget.args.playbackStartLabel,
-      widget.args.playbackEndLabel,
-    );
-
     return Scaffold(
       backgroundColor: const Color(0xFFF0F8F7),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _PlaybackTopBar(
-                    onBack: () => Navigator.maybePop(context),
-                    onPickDate: _handlePickDate,
+            child: Column(
+              children: [
+                AppBackHeaderBar(
+                  title: 'Lịch sử di chuyển',
+                  trailing: AppHeaderAction(
+                    icon: Icons.calendar_today_outlined,
+                    tooltip: 'Chọn ngày',
+                    onTap: _handlePickDate,
                   ),
-                  const SizedBox(height: 17),
-                  _PlaybackMapCard(
-                    args: widget.args,
-                    currentPoint: currentPoint,
-                    currentTimeLabel: currentTimeLabel,
-                    onLocateTap: () => Navigator.popUntil(
-                      context,
-                      (route) =>
-                          route.settings.name == AppRoutes.tracking ||
-                          route.isFirst,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  _PlaybackControlsCard(
-                    progress: _progress,
-                    isPlaying: _isPlaying,
-                    speed: _speed,
-                    startLabel: widget.args.playbackStartLabel,
-                    endLabel: widget.args.playbackEndLabel,
-                    onPrevious: _jumpBackward,
-                    onPlayPause: _togglePlayback,
-                    onNext: _jumpForward,
-                    onChanged: _handleSliderChanged,
-                    onSpeedSelected: _selectSpeed,
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Tổng quan',
-                    style: GoogleFonts.beVietnamPro(
-                      color: const Color(0xFF191C1E),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      height: 1.56,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  GridView.count(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: 1.52,
-                    children: [
-                      _SummaryTile(
-                        label: 'TỔNG QUÃNG ĐƯỜNG',
-                        value: widget.args.totalDistanceLabel,
-                      ),
-                      _SummaryTile(
-                        label: 'TỔNG THỜI GIAN',
-                        value: widget.args.totalDurationLabel,
-                      ),
-                      _SummaryTile(
-                        label: 'DỪNG NGHỈ',
-                        value: '${widget.args.stopCount}',
-                      ),
-                      _SummaryTile(
-                        label: 'TỐC ĐỘ TB',
-                        value: widget.args.averageSpeedLabel,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Lịch trình',
-                    style: GoogleFonts.beVietnamPro(
-                      color: const Color(0xFF191C1E),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      height: 1.56,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  _Timeline(items: widget.args.timelineItems),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.popUntil(
-                        context,
-                        (route) =>
-                            route.settings.name == AppRoutes.tracking ||
-                            route.isFirst,
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF006A6A),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 20),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(48),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          [widget.args?.name, _dayLabel].nonNulls.join(' · '),
+                          style: _headingStyle,
                         ),
-                        textStyle: GoogleFonts.beVietnamPro(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          height: 1.56,
+                        const SizedBox(height: 12),
+                        ..._buildContent(),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: _showOnMap,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF006A6A),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(vertical: 20),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(48),
+                              ),
+                              textStyle: _headingStyle,
+                            ),
+                            child: const Text('Xem vị trí hiện tại'),
+                          ),
                         ),
-                      ),
-                      child: const Text('Xem vị trí hiện tại'),
+                        const SizedBox(height: 8),
+                        Center(
+                          child: TextButton(
+                            onPressed: _handlePickDate,
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFF006A6A),
+                              textStyle: GoogleFonts.beVietnamPro(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                height: 1.5,
+                              ),
+                            ),
+                            child: const Text('Chọn ngày khác'),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Center(
-                    child: TextButton(
-                      onPressed: _handlePickDate,
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF006A6A),
-                        textStyle: GoogleFonts.beVietnamPro(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          height: 1.5,
-                        ),
-                      ),
-                      child: const Text('Chọn ngày khác'),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  TextStyle get _headingStyle => GoogleFonts.beVietnamPro(
+    color: const Color(0xFF191C1E),
+    fontSize: 18,
+    fontWeight: FontWeight.w700,
+    height: 1.56,
+  );
+
+  List<Widget> _buildContent() {
+    final route = _route;
+    if (route == null || route.isEmpty) {
+      final Widget child;
+      if (widget.args == null) {
+        child = const RouteEmptyMessage(
+          message: 'Hãy mở lộ trình từ màn chi tiết của một thành viên.',
+        );
+      } else if (_failed) {
+        child = const RouteEmptyMessage(
+          message: 'Chưa tải được lộ trình. Vui lòng kiểm tra mạng.',
+        );
+      } else if (route == null) {
+        child = const Center(child: CircularProgressIndicator());
+      } else {
+        child = RouteEmptyMessage(
+          message: _isToday
+              ? 'Hôm nay chưa ghi nhận di chuyển nào.'
+              : 'Ngày $_dayLabel không có dữ liệu di chuyển.',
+        );
+      }
+      return [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(32),
+          child: SizedBox(height: 260, width: double.infinity, child: child),
+        ),
+        if (_failed)
+          Center(
+            child: TextButton(
+              onPressed: _loadDay,
+              child: const Text('Thử lại'),
+            ),
+          ),
+      ];
+    }
+
+    return [
+      _PlaybackMapCard(
+        // Đổi ngày thì dựng lại bản đồ để khung nhìn khớp lộ trình mới.
+        key: ValueKey(_day),
+        path: route.path,
+        currentPoint: route.positionAt(_progress),
+        currentTimeLabel: DayRoute.clockText(route.timeAt(_progress)),
+        onLocateTap: _showOnMap,
+      ),
+      const SizedBox(height: 18),
+      _PlaybackControlsCard(
+        progress: _progress,
+        isPlaying: _isPlaying,
+        speed: _speed,
+        startLabel: DayRoute.clockText(route.points.first.time),
+        endLabel: DayRoute.clockText(route.points.last.time),
+        onPrevious: _jumpBackward,
+        onPlayPause: _togglePlayback,
+        onNext: _jumpForward,
+        onChanged: _handleSliderChanged,
+        onSpeedSelected: _selectSpeed,
+      ),
+      const SizedBox(height: 18),
+      Text('Tổng quan', style: _headingStyle),
+      const SizedBox(height: 16),
+      GridView.count(
+        crossAxisCount: 2,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        childAspectRatio: 1.52,
+        children: [
+          _SummaryTile(label: 'TỔNG QUÃNG ĐƯỜNG', value: route.distanceLabel),
+          _SummaryTile(label: 'TỔNG THỜI GIAN', value: route.durationLabel),
+          _SummaryTile(label: 'DỪNG NGHỈ', value: '${route.stopCount}'),
+          _SummaryTile(label: 'TỐC ĐỘ TB', value: route.averageSpeedLabel),
+        ],
+      ),
+      const SizedBox(height: 24),
+      Text('Lịch trình', style: _headingStyle),
+      const SizedBox(height: 24),
+      _Timeline(items: route.events),
+    ];
   }
 
   void _togglePlayback() {
@@ -269,190 +323,35 @@ class _RoutePlaybackScreenState extends State<RoutePlaybackScreen>
   Future<void> _handlePickDate() async {
     final selectedDate = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
+      initialDate: _day,
       firstDate: DateTime(2020),
-      lastDate: DateTime(2030),
+      lastDate: DateTime.now(),
     );
 
     if (!mounted || selectedDate == null) {
       return;
     }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Đã chọn ${selectedDate.day.toString().padLeft(2, '0')}/'
-          '${selectedDate.month.toString().padLeft(2, '0')}/'
-          '${selectedDate.year}',
-        ),
-      ),
-    );
-  }
-
-  double _progressFromTimeLabel(String current, String start, String end) {
-    final startMinutes = _parseTimeLabel(start);
-    final endMinutes = _parseTimeLabel(end);
-    final currentMinutes = _parseTimeLabel(current);
-
-    if (startMinutes == null || endMinutes == null || currentMinutes == null) {
-      return 0.32;
-    }
-
-    final total = endMinutes - startMinutes;
-    if (total <= 0) {
-      return 0.32;
-    }
-
-    return ((currentMinutes - startMinutes) / total).clamp(0.0, 1.0);
-  }
-
-  String _timeLabelForProgress(double progress, String start, String end) {
-    final startMinutes = _parseTimeLabel(start);
-    final endMinutes = _parseTimeLabel(end);
-    if (startMinutes == null ||
-        endMinutes == null ||
-        endMinutes <= startMinutes) {
-      return widget.args.timeLabel;
-    }
-
-    final totalMinutes = endMinutes - startMinutes;
-    final currentMinutes = startMinutes + (totalMinutes * progress).round();
-    return _formatMinutes(currentMinutes);
-  }
-
-  int? _parseTimeLabel(String label) {
-    final match = RegExp(r'^(\d{1,2}):(\d{2})\s?(AM|PM)$').firstMatch(label);
-    if (match == null) {
-      return null;
-    }
-
-    var hour = int.parse(match.group(1)!);
-    final minute = int.parse(match.group(2)!);
-    final suffix = match.group(3)!;
-
-    if (suffix == 'AM') {
-      if (hour == 12) {
-        hour = 0;
-      }
-    } else if (hour != 12) {
-      hour += 12;
-    }
-
-    return hour * 60 + minute;
-  }
-
-  String _formatMinutes(int totalMinutes) {
-    final hour24 = (totalMinutes ~/ 60) % 24;
-    final minute = totalMinutes % 60;
-    final suffix = hour24 >= 12 ? 'PM' : 'AM';
-    var hour12 = hour24 % 12;
-    if (hour12 == 0) {
-      hour12 = 12;
-    }
-
-    return '${hour12.toString().padLeft(2, '0')}:'
-        '${minute.toString().padLeft(2, '0')} $suffix';
-  }
-
-  LatLng _interpolatePoint(List<LatLng> points, double progress) {
-    if (points.isEmpty) {
-      return widget.args.mapCenter;
-    }
-    if (points.length == 1) {
-      return points.first;
-    }
-
-    final segmentLengths = <double>[];
-    var totalLength = 0.0;
-
-    for (var index = 0; index < points.length - 1; index++) {
-      final length = _distance.as(
-        LengthUnit.Meter,
-        points[index],
-        points[index + 1],
-      );
-      segmentLengths.add(length);
-      totalLength += length;
-    }
-
-    if (totalLength == 0) {
-      return points.last;
-    }
-
-    final target = totalLength * progress.clamp(0.0, 1.0);
-    var traversed = 0.0;
-
-    for (var index = 0; index < segmentLengths.length; index++) {
-      final nextTraversed = traversed + segmentLengths[index];
-      if (target <= nextTraversed || index == segmentLengths.length - 1) {
-        final begin = points[index];
-        final end = points[index + 1];
-        final localDistance = segmentLengths[index] == 0
-            ? 0.0
-            : (target - traversed) / segmentLengths[index];
-        return LatLng(
-          begin.latitude + (end.latitude - begin.latitude) * localDistance,
-          begin.longitude + (end.longitude - begin.longitude) * localDistance,
-        );
-      }
-      traversed = nextTraversed;
-    }
-
-    return points.last;
-  }
-}
-
-class _PlaybackTopBar extends StatelessWidget {
-  const _PlaybackTopBar({required this.onBack, required this.onPickDate});
-
-  final VoidCallback onBack;
-  final VoidCallback onPickDate;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 56,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: [
-            AppBackButton(onPressed: onBack),
-            const Spacer(),
-          IconButton(
-            onPressed: onPickDate,
-            splashRadius: 20,
-            icon: const Icon(
-              Icons.calendar_today_outlined,
-              color: Color(0xFF191C1E),
-              size: 22,
-            ),
-          ),
-        ],
-        ),
-      ),
-    );
+    _day = selectedDate;
+    await _loadDay();
   }
 }
 
 class _PlaybackMapCard extends StatelessWidget {
   const _PlaybackMapCard({
-    required this.args,
+    super.key,
+    required this.path,
     required this.currentPoint,
     required this.currentTimeLabel,
     required this.onLocateTap,
   });
 
-  final MemberTrackingArgs args;
+  final List<LatLng> path;
   final LatLng currentPoint;
   final String currentTimeLabel;
   final VoidCallback onLocateTap;
 
   @override
   Widget build(BuildContext context) {
-    final startPoint = args.routeHistory.isNotEmpty
-        ? args.routeHistory.first
-        : args.mapCenter;
-
     return Container(
       height: 437,
       width: double.infinity,
@@ -473,21 +372,25 @@ class _PlaybackMapCard extends StatelessWidget {
           Positioned.fill(
             child: FlutterMap(
               options: MapOptions(
-                initialCenter: args.mapCenter,
-                initialZoom: 14.8,
+                initialCenter: path.first,
+                initialZoom: 15,
+                initialCameraFit: path.length > 1
+                    ? CameraFit.coordinates(
+                        coordinates: path,
+                        padding: const EdgeInsets.all(56),
+                        maxZoom: 16,
+                      )
+                    : null,
                 interactionOptions: const InteractionOptions(
-                  flags: InteractiveFlag.none,
+                  flags: InteractiveFlag.pinchZoom,
                 ),
               ),
               children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.familyguard.app',
-                ),
+                const AppMapLayer(),
                 PolylineLayer(
                   polylines: [
                     Polyline(
-                      points: args.routeHistory,
+                      points: path,
                       color: const Color(0xFF43CDD0),
                       strokeWidth: 5,
                       borderColor: Colors.white.withValues(alpha: 0.7),
@@ -498,7 +401,7 @@ class _PlaybackMapCard extends StatelessWidget {
                 MarkerLayer(
                   markers: [
                     Marker(
-                      point: startPoint,
+                      point: path.first,
                       width: 36,
                       height: 36,
                       child: _MapDot(
@@ -874,7 +777,7 @@ class _SummaryTile extends StatelessWidget {
 class _Timeline extends StatelessWidget {
   const _Timeline({required this.items});
 
-  final List<TrackingTimelineItem> items;
+  final List<RouteEvent> items;
 
   @override
   Widget build(BuildContext context) {
@@ -893,7 +796,7 @@ class _Timeline extends StatelessWidget {
 class _TimelineRow extends StatelessWidget {
   const _TimelineRow({required this.item, required this.showConnector});
 
-  final TrackingTimelineItem item;
+  final RouteEvent item;
   final bool showConnector;
 
   @override
@@ -967,7 +870,7 @@ class _TimelineDot extends StatelessWidget {
 class _TimelineCard extends StatelessWidget {
   const _TimelineCard({required this.item});
 
-  final TrackingTimelineItem item;
+  final RouteEvent item;
 
   @override
   Widget build(BuildContext context) {

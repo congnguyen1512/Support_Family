@@ -5,6 +5,8 @@ import 'package:family_guard/core/network/api_base_url_resolver.dart';
 import 'package:family_guard/core/notifications/notification_badge_controller.dart';
 import 'package:family_guard/core/realtime/supabase_realtime_client.dart';
 import 'package:family_guard/core/services/location_tracking_service.dart';
+import 'package:family_guard/core/services/app_control_sync_service.dart';
+import 'package:family_guard/core/services/reminder_sync_service.dart';
 import 'package:family_guard/core/storage/session_storage.dart';
 import 'package:family_guard/features/chat/data/chat_remote_data_source.dart';
 import 'package:family_guard/features/chat/data/chat_service.dart';
@@ -148,6 +150,9 @@ class AppDependencies {
     authRepository = AuthRepositoryImpl(
       remote: authRemoteDataSource,
       local: authLocalDataSource,
+      // Phiên đã bị xóa khi đăng xuất, nên sync() sẽ hủy hết chuông nhắc.
+      onSignedIn: _onSessionChanged,
+      onSignedOut: _onSessionChanged,
     );
     loginUseCase = LoginUseCase(authRepository);
     registerUseCase = RegisterUseCase(authRepository);
@@ -254,8 +259,14 @@ class AppDependencies {
     if (savedSession != null) {
       await safeZoneService.initialize(force: true);
       unawaited(locationTrackingService.start());
+      unawaited(_onSessionChanged());
     }
 
     _initialized = true;
+  }
+
+  static Future<void> _onSessionChanged() async {
+    unawaited(AppControlSyncService.instance.restart());
+    await ReminderSyncService.instance.sync();
   }
 }

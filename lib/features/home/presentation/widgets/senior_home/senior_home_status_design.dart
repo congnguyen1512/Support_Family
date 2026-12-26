@@ -17,7 +17,7 @@ class SeniorHomeStatusDesign extends StatelessWidget {
       children: [
         Text(
           'T\u00ECnh tr\u1EA1ng h\u00F4m nay',
-          style: GoogleFonts.lexend(
+          style: GoogleFonts.beVietnamPro(
             color: SeniorHomePalette.primaryDark,
             fontSize: 20,
             fontWeight: FontWeight.w700,
@@ -65,7 +65,7 @@ class SeniorHomeStatusDesign extends StatelessWidget {
                   const Spacer(),
                   Text(
                     stat.value,
-                    style: GoogleFonts.lexend(
+                    style: GoogleFonts.beVietnamPro(
                       color: SeniorHomePalette.text,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,

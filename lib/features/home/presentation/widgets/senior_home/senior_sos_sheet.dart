@@ -94,7 +94,7 @@ class _SeniorSosSheetState extends State<SeniorSosSheet> {
               Text(
                 'CẢNH BÁO KHẨN CẤP',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.lexend(
+                style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFFFF1717),
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
@@ -103,9 +103,9 @@ class _SeniorSosSheetState extends State<SeniorSosSheet> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Phát hiện té\nngã',
+                'Gửi SOS cho gia đình',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.lexend(
+                style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFF17233D),
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -133,7 +133,7 @@ class _SeniorSosSheetState extends State<SeniorSosSheet> {
                   children: [
                     Text(
                       '$_secondsLeft',
-                      style: GoogleFonts.lexend(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFFFF1717),
                         fontSize: 38,
                         fontWeight: FontWeight.w800,
@@ -152,7 +152,7 @@ class _SeniorSosSheetState extends State<SeniorSosSheet> {
                       ),
                       child: Text(
                         'GIÂY',
-                        style: GoogleFonts.lexend(
+                        style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFFE9154A),
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
@@ -165,7 +165,7 @@ class _SeniorSosSheetState extends State<SeniorSosSheet> {
               ),
               const SizedBox(height: 24),
               Text(
-                'Phát hiện chuyển động bất thường. Nếu bạn không phản hồi, chúng tôi sẽ thông báo cho dịch vụ khẩn cấp.',
+                'Hết giờ đếm ngược, SOS sẽ tự gửi đến người chăm sóc của bạn. Bấm TÔI ỔN nếu bạn bấm nhầm.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFF6D7686),
@@ -198,7 +198,7 @@ class _SeniorSosSheetState extends State<SeniorSosSheet> {
                       const SizedBox(width: 10),
                       Text(
                         'TÔI ỔN',
-                        style: GoogleFonts.lexend(
+                        style: GoogleFonts.beVietnamPro(
                           color: Colors.white,
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
@@ -235,7 +235,7 @@ class _SeniorSosSheetState extends State<SeniorSosSheet> {
                         ),
                         child: Text(
                           'SOS',
-                          style: GoogleFonts.lexend(
+                          style: GoogleFonts.beVietnamPro(
                             color: const Color(0xFFFF1717),
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
@@ -245,7 +245,7 @@ class _SeniorSosSheetState extends State<SeniorSosSheet> {
                       const SizedBox(width: 10),
                       Text(
                         'GỌI HỖ TRỢ NGAY',
-                        style: GoogleFonts.lexend(
+                        style: GoogleFonts.beVietnamPro(
                           color: Colors.white,
                           fontSize: 18,
                           fontWeight: FontWeight.w800,

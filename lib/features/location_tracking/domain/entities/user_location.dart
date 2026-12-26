@@ -18,6 +18,7 @@ class UserLocation {
     this.city,
     this.country,
     this.placeName,
+    this.batteryLevel,
     this.updatedAt,
     this.createdAt,
   });
@@ -40,6 +41,9 @@ class UserLocation {
   final String? city;
   final String? country;
   final String? placeName;
+
+  /// Phần trăm pin lúc gửi vị trí, `null` khi máy chủ chưa có.
+  final int? batteryLevel;
   final DateTime? updatedAt;
   final DateTime? createdAt;
 
@@ -92,6 +96,7 @@ class UserLocation {
     String? city,
     String? country,
     String? placeName,
+    int? batteryLevel,
     DateTime? updatedAt,
     DateTime? createdAt,
   }) {
@@ -114,6 +119,7 @@ class UserLocation {
       city: city ?? this.city,
       country: country ?? this.country,
       placeName: placeName ?? this.placeName,
+      batteryLevel: batteryLevel ?? this.batteryLevel,
       updatedAt: updatedAt ?? this.updatedAt,
       createdAt: createdAt ?? this.createdAt,
     );

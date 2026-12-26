@@ -1,11 +1,14 @@
 import 'package:family_guard/core/constants/app_routes.dart';
 import 'package:family_guard/core/di/app_dependencies.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/features/member_management/presentation/cubit/member_management_cubit.dart';
 import 'package:family_guard/features/member_management/presentation/models/member_management_demo_data.dart';
+import 'package:family_guard/features/safe_zone/domain/entities/safe_zone.dart';
+import 'package:family_guard/features/tracking/data/member_tracking_loader.dart';
+import 'package:family_guard/features/tracking/presentation/screens/family_map_screen.dart';
 import 'package:family_guard/features/tracking/presentation/screens/member_tracking/member_tracking_models.dart';
+import 'package:family_guard/features/tracking/presentation/widgets/member_route_map.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class MemberDetailFigmaScreen extends StatefulWidget {
@@ -20,65 +23,7 @@ class MemberDetailFigmaScreen extends StatefulWidget {
   static void openLocation(
     BuildContext context,
     MemberManagementMember member,
-  ) {
-    switch (member.role) {
-      case MemberRole.child:
-        Navigator.pushNamed(context, AppRoutes.kidManagement);
-        return;
-      case MemberRole.adult:
-        Navigator.pushNamed(
-          context,
-          AppRoutes.adultMemberDetail,
-          arguments: member.trackingArgs,
-        );
-        return;
-      case MemberRole.senior:
-        Navigator.pushNamed(
-          context,
-          AppRoutes.seniorMemberDetail,
-          arguments: member.trackingArgs,
-        );
-        return;
-    }
-  }
-
-  static Future<void> confirmDelete(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Xóa thành viên'),
-          content: const Text(
-            'Đây là flow mô phỏng. Bạn muốn đóng màn chi tiết này?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Hủy'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Xác nhận'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (confirmed != true || !context.mounted) {
-      return;
-    }
-
-    Navigator.maybePop(context);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Đã đóng flow xóa thành viên mô phỏng'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-  }
+  ) => openMemberOnMap(context, member.id);
 }
 
 class _MemberDetailFigmaScreenState extends State<MemberDetailFigmaScreen> {
@@ -111,10 +56,15 @@ class _MemberDetailFigmaScreenState extends State<MemberDetailFigmaScreen> {
 
   MemberManagementMember get _member => widget.member;
 
+  List<SafeZone> get _zones => AppDependencies.instance.safeZoneService
+      .getZonesForMember(_member.id);
+
   @override
   void initState() {
     super.initState();
-    _relationship = _displayRelation(widget.member.relation);
+    _relationship = MemberTrackingLoader.relationLabel(
+      widget.member.relation,
+    );
     _cubit = MemberManagementCubit(
       getRelationshipsUseCase: AppDependencies.instance.getRelationshipsUseCase,
       searchUsersUseCase: AppDependencies.instance.searchUsersUseCase,
@@ -126,51 +76,6 @@ class _MemberDetailFigmaScreenState extends State<MemberDetailFigmaScreen> {
           AppDependencies.instance.deleteRelationshipUseCase,
       realtimeClient: AppDependencies.instance.realtimeClient,
     );
-  }
-
-  String _displayRelation(String relation) {
-    final trimmed = relation.trim();
-    if (!trimmed.contains('_')) {
-      return trimmed;
-    }
-
-    final parts = trimmed
-        .split('_')
-        .map((item) => item.trim())
-        .where((item) => item.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) {
-      return trimmed;
-    }
-
-    switch (parts.last.toLowerCase()) {
-      case 'cha':
-        return 'Cha';
-      case 'bo':
-        return 'Bố';
-      case 'me':
-        return 'Mẹ';
-      case 'con':
-        return 'Con';
-      case 'ong':
-        return 'Ông';
-      case 'ba':
-        return 'Bà';
-      case 'vo':
-        return 'Vợ';
-      case 'chong':
-        return 'Chồng';
-      case 'anh':
-        return 'Anh';
-      case 'chi':
-        return 'Chị';
-      case 'em':
-        return 'Em';
-      case 'chau':
-        return 'Cháu';
-      default:
-        return parts.last;
-    }
   }
 
   @override
@@ -316,13 +221,21 @@ class _MemberDetailFigmaScreenState extends State<MemberDetailFigmaScreen> {
       _InfoRowData(label: 'Quan hệ', value: _relationship),
     ];
 
+    final position = _member.trackingArgs.position;
     final zones = [
-      const _ZoneRowData(name: 'Nhà', isSafe: true),
-      _ZoneRowData(name: _member.address, isSafe: !_member.invitationPending),
-      _ZoneRowData(
-        name: 'Trường học / Điểm đến',
-        isSafe: _member.role == MemberRole.child,
-      ),
+      for (final zone in _zones)
+        _ZoneRowData(
+          name: zone.name,
+          isSafe:
+              position != null &&
+              zone.isActive &&
+              MemberZoneStatus.zoneContains(zone, position),
+          label: !zone.isActive
+              ? 'Đang tắt'
+              : position == null
+              ? 'Chưa có vị trí'
+              : null,
+        ),
     ];
 
     return Scaffold(
@@ -333,9 +246,13 @@ class _MemberDetailFigmaScreenState extends State<MemberDetailFigmaScreen> {
             constraints: const BoxConstraints(maxWidth: 402),
             child: Column(
               children: [
-                _TopBar(
-                  onBack: () => Navigator.maybePop(context),
-                  onEdit: _showRelationshipDialog,
+                AppBackHeaderBar(
+                  title: 'Chi tiết thành viên',
+                  trailing: AppHeaderAction(
+                    icon: Icons.edit_outlined,
+                    tooltip: 'Sửa mối quan hệ',
+                    onTap: _showRelationshipDialog,
+                  ),
                 ),
                 Expanded(
                   child: SingleChildScrollView(
@@ -388,6 +305,14 @@ class _MemberDetailFigmaScreenState extends State<MemberDetailFigmaScreen> {
                             leadingIcon: Icons.location_on,
                             child: Column(
                               children: [
+                                if (zones.isEmpty)
+                                  Text(
+                                    'Chưa đặt vùng an toàn cho thành viên này.',
+                                    style: GoogleFonts.beVietnamPro(
+                                      fontSize: 15,
+                                      color: const Color(0xFF5A646B),
+                                    ),
+                                  ),
                                 for (int i = 0; i < zones.length; i++)
                                   _ZoneLine(
                                     data: zones[i],
@@ -458,48 +383,6 @@ class _MemberDetailFigmaScreenState extends State<MemberDetailFigmaScreen> {
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onBack, required this.onEdit});
-
-  final VoidCallback onBack;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 56,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Row(
-          children: [
-            AppBackButton(
-              onPressed: onBack,
-            ),
-            const Spacer(),
-            InkWell(
-              onTap: onEdit,
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                width: 30,
-                height: 30,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF00AEB3),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.edit_outlined,
-                  size: 14,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _ProfileCard extends StatelessWidget {
   const _ProfileCard({
     required this.member,
@@ -557,7 +440,7 @@ class _ProfileCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.beVietnamPro(
-                    fontSize: 42,
+                    fontSize: 28,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF1D2128),
                     height: 1,
@@ -594,15 +477,17 @@ class _ProfileCard extends StatelessWidget {
                 width: 9,
                 height: 9,
                 decoration: BoxDecoration(
-                  color: member.invitationPending
-                      ? const Color(0xFF94A3B8)
-                      : const Color(0xFF00837F),
+                  color: switch (member.zone.state) {
+                    MemberZoneState.inside => const Color(0xFF00837F),
+                    MemberZoneState.outside => const Color(0xFFEF4444),
+                    _ => const Color(0xFF94A3B8),
+                  },
                   shape: BoxShape.circle,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
-                member.status,
+                member.zone.label,
                 style: GoogleFonts.beVietnamPro(
                   fontSize: 17,
                   fontWeight: FontWeight.w500,
@@ -816,7 +701,10 @@ class _ZoneLine extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      data.isSafe ? 'Trong vùng an toàn' : 'Ngoài vùng an toàn',
+                      data.label ??
+                          (data.isSafe
+                              ? 'Trong vùng an toàn'
+                              : 'Ngoài vùng an toàn'),
                       style: GoogleFonts.beVietnamPro(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -878,118 +766,9 @@ class _LocationHistoryCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(26),
             child: SizedBox(
               height: 300,
-              child: Stack(
-                children: [
-                  FlutterMap(
-                    options: MapOptions(
-                      initialCenter: trackingArgs.mapCenter,
-                      initialZoom: 13.9,
-                      interactionOptions: const InteractionOptions(
-                        flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,
-                      ),
-                    ),
-                    children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'com.family_guard.app',
-                      ),
-                      PolylineLayer(
-                        polylines: [
-                          Polyline(
-                            points: trackingArgs.routeHistory,
-                            strokeWidth: 5,
-                            color: const Color(0xFF45C7CE),
-                          ),
-                        ],
-                      ),
-                      MarkerLayer(
-                        markers: [
-                          Marker(
-                            width: 34,
-                            height: 34,
-                            point: trackingArgs.routeHistory.last,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF3AC7C7),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 3,
-                                ),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x6642C8CD),
-                                    blurRadius: 0,
-                                    spreadRadius: 8,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  Positioned(
-                    left: 16,
-                    top: 16,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 17,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        borderRadius: BorderRadius.circular(999),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x0D000000),
-                            blurRadius: 4,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        trackingArgs.timeLabel,
-                        style: GoogleFonts.beVietnamPro(
-                          color: const Color(0xFF006A6A),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          height: 1.43,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 16,
-                    bottom: 16,
-                    child: InkWell(
-                      onTap: onLocateTap,
-                      borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        width: 64,
-                        height: 64,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF007F84),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Color(0x33000000),
-                              blurRadius: 10,
-                              offset: Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.my_location_rounded,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              child: MemberRouteMap(
+                args: trackingArgs,
+                onLocateTap: onLocateTap,
               ),
             ),
           ),
@@ -1016,8 +795,8 @@ class _DeviceInfoCard extends StatelessWidget {
               Expanded(
                 child: _DeviceMetricCard(
                   label: 'PIN',
-                  icon: Icons.battery_5_bar_rounded,
-                  value: '${member.batteryPercent}%',
+                  icon: Icons.battery_std_rounded,
+                  value: member.trackingArgs.batteryLabel,
                 ),
               ),
               const SizedBox(width: 16),
@@ -1037,15 +816,15 @@ class _DeviceInfoCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _DeviceTextBlock(
-                    label: 'Thiết bị',
-                    value: member.deviceName,
+                    label: 'Độ chính xác GPS',
+                    value: member.trackingArgs.accuracyLabel,
                     alignRight: false,
                   ),
                 ),
                 Expanded(
                   child: _DeviceTextBlock(
                     label: 'Lần cuối hoạt động',
-                    value: member.lastActive,
+                    value: member.trackingArgs.lastActive,
                     alignRight: true,
                   ),
                 ),
@@ -1206,7 +985,7 @@ class _RelationshipEditDialogState extends State<_RelationshipEditDialog> {
             Text(
               'Xác nhận',
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.beVietnamPro(
                 color: const Color(0xFF0F172A),
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -1218,7 +997,7 @@ class _RelationshipEditDialogState extends State<_RelationshipEditDialog> {
               alignment: Alignment.centerLeft,
               child: Text(
                 'Quan hệ với bạn là:',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFF64748B),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -1240,7 +1019,7 @@ class _RelationshipEditDialogState extends State<_RelationshipEditDialog> {
             Text(
               'Xác nhận thành viên trong gia đình của bạn',
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.beVietnamPro(
                 color: const Color(0xFF64748B),
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
@@ -1266,7 +1045,7 @@ class _RelationshipEditDialogState extends State<_RelationshipEditDialog> {
                 ),
                 child: Text(
                   'Xác nhận',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     height: 24 / 16,
@@ -1289,7 +1068,7 @@ class _RelationshipEditDialogState extends State<_RelationshipEditDialog> {
                 ),
                 child: Text(
                   'Hủy',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     height: 24 / 16,
@@ -1372,8 +1151,11 @@ class _InfoRowData {
 }
 
 class _ZoneRowData {
-  const _ZoneRowData({required this.name, required this.isSafe});
+  const _ZoneRowData({required this.name, required this.isSafe, this.label});
 
   final String name;
   final bool isSafe;
+
+  /// Ghi đè nhãn khi không so được với vị trí.
+  final String? label;
 }

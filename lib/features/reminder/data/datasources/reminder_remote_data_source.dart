@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:family_guard/core/di/app_dependencies.dart';
 import 'package:family_guard/core/network/api_client.dart';
 import 'package:family_guard/core/network/api_endpoints.dart';
+import 'package:family_guard/core/services/reminder_sync_service.dart';
 import 'package:family_guard/features/reminder/data/models/reminder_model.dart';
 
 abstract class ReminderRemoteDataSource {
@@ -112,6 +115,7 @@ class ReminderRemoteDataSourceImpl implements ReminderRemoteDataSource {
       body: body,
     );
 
+    _syncAlarms();
     final map = response is Map ? Map<String, dynamic>.from(response) : <String, dynamic>{};
     return ReminderModel.fromJson(map);
   }
@@ -145,6 +149,7 @@ class ReminderRemoteDataSourceImpl implements ReminderRemoteDataSource {
       body: body,
     );
 
+    _syncAlarms();
     final map = response is Map ? Map<String, dynamic>.from(response) : <String, dynamic>{};
     return ReminderModel.fromJson(map);
   }
@@ -155,11 +160,13 @@ class ReminderRemoteDataSourceImpl implements ReminderRemoteDataSource {
       ApiEndpoints.reminderById(id),
       body: {'is_active': isActive},
     );
+    _syncAlarms();
   }
 
   @override
   Future<void> deleteReminder(int id) async {
     await _apiClient.delete(ApiEndpoints.reminderById(id));
+    _syncAlarms();
   }
 
   @override
@@ -168,5 +175,9 @@ class ReminderRemoteDataSourceImpl implements ReminderRemoteDataSource {
       ApiEndpoints.remindersBulkDelete,
       body: {'ids': ids},
     );
+    _syncAlarms();
   }
+
+  /// Lịch vừa đổi có thể là của chính người dùng này, nên đặt lại chuông ngay.
+  void _syncAlarms() => unawaited(ReminderSyncService.instance.sync());
 }

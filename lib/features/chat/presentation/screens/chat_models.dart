@@ -47,6 +47,23 @@ class ChatThreadArgs {
     this.hasStartedConversation = true,
   });
 
+  /// Mở cuộc trò chuyện với một thành viên; tin nhắn được tải từ máy chủ.
+  const ChatThreadArgs.forMember({
+    required this.id,
+    required String name,
+    required this.avatarUrl,
+    required this.role,
+  }) : memberName = name,
+       presenceLabel = '',
+       previewText = '',
+       lastActivityLabel = '',
+       section = ChatThreadSection.today,
+       messages = const [],
+       hasUnread = false,
+       isOnline = false,
+       lastMessageAt = null,
+       hasStartedConversation = true;
+
   final String id;
   final String memberName;
   final String avatarUrl;

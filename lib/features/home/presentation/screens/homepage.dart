@@ -3,12 +3,14 @@ import 'package:family_guard/core/di/app_dependencies.dart';
 import 'package:family_guard/core/routes/app_route_observer.dart';
 import 'package:family_guard/core/session/current_user_view_data.dart';
 import 'package:family_guard/core/widgets/app_bottom_menu.dart';
-import 'package:family_guard/features/kid_management/presentation/screens/kid_device_control_screen.dart';
+import 'package:family_guard/features/kid_management/presentation/screens/kid_device_picker_screen.dart';
 import 'package:family_guard/features/login/domain/entities/auth_session.dart';
 import 'package:family_guard/features/location_tracking/domain/entities/user_location.dart';
 import 'package:family_guard/features/member_management/domain/entities/relationship.dart';
+import 'package:family_guard/features/tracking/data/member_tracking_loader.dart';
 import 'package:family_guard/features/tracking/presentation/screens/member_tracking/member_tracking_models.dart';
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
@@ -57,12 +59,12 @@ class HomePage extends StatelessWidget {
       onTap: _showCameraComingSoon,
     ),
     _QuickActionData(
-      title: 'Quản Lí Ứng Dụng',
-      subtitle: 'Thời gian, khu vực,...',
+      title: 'Ứng dụng',
+      subtitle: 'Giới hạn trên máy con',
       icon: Icons.tune_rounded,
       iconColor: const Color(0xFF475569),
       glowColor: const Color(0x33CBD5E1),
-      builder: _buildKidDeviceControlScreen,
+      builder: _buildKidDevicePickerScreen,
     ),
     _QuickActionData(
       title: 'Tin nhắn',
@@ -72,10 +74,26 @@ class HomePage extends StatelessWidget {
       glowColor: const Color(0x33C7D2FE),
       onTapRouteName: AppRoutes.chatList,
     ),
+    _QuickActionData(
+      title: 'Cảm xúc',
+      subtitle: 'Tâm trạng người thân',
+      icon: Icons.mood_rounded,
+      iconColor: const Color(0xFFF59E0B),
+      glowColor: const Color(0x33FDE68A),
+      onTapRouteName: AppRoutes.emotionJournal,
+    ),
+    _QuickActionData(
+      title: 'Báo cáo',
+      subtitle: 'Lịch sử và thống kê',
+      icon: Icons.bar_chart_rounded,
+      iconColor: const Color(0xFFEF4444),
+      glowColor: const Color(0x33FECACA),
+      onTapRouteName: AppRoutes.historyStatistics,
+    ),
   ];
 
-  static Widget _buildKidDeviceControlScreen() =>
-      const KidDeviceControlScreen();
+  static Widget _buildKidDevicePickerScreen() =>
+      const KidDevicePickerScreen();
 
   static void _showCameraComingSoon(BuildContext context) {
     ScaffoldMessenger.of(context)
@@ -93,6 +111,7 @@ class HomePage extends StatelessWidget {
     return Scaffold(
       backgroundColor: _backgroundColor,
       body: SafeArea(
+        top: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 430),
@@ -100,6 +119,8 @@ class HomePage extends StatelessWidget {
               children: [
                 const Positioned.fill(child: _TopDecoration()),
                 Positioned.fill(
+                  // Hình nền tràn lên thanh trạng thái, nội dung thì không.
+                  top: MediaQuery.paddingOf(context).top,
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(24, 8, 24, 132),
                     child: Column(
@@ -126,7 +147,7 @@ class HomePage extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 Text(
                                   'Tiện ích',
-                                  style: GoogleFonts.publicSans(
+                                  style: GoogleFonts.beVietnamPro(
                                     color: const Color(0xFF0F172A),
                                     fontSize: 18,
                                     fontWeight: FontWeight.w700,
@@ -141,12 +162,12 @@ class HomePage extends StatelessWidget {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: _primaryColor.withValues(alpha: 0.1),
+                                color: const Color(0xFFDDF3F3),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
                                 '${_quickActions.length} chức năng',
-                                style: GoogleFonts.publicSans(
+                                style: GoogleFonts.beVietnamPro(
                                   color: _primaryColor,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -215,6 +236,7 @@ class HomePage extends StatelessWidget {
       AppDependencies.instance.getRelationshipsUseCase(),
       AppDependencies.instance.getFamilyLocationsUseCase(),
       AppDependencies.instance.getSavedSessionUseCase(),
+      AppDependencies.instance.safeZoneService.initialize(),
     ]);
 
     final session = results[2] as AuthSession?;
@@ -295,35 +317,50 @@ class HomePage extends StatelessWidget {
     final avatarUrl = _avatarUrlFor(user?.avata);
     final address = location?.addressOrCoordinates ??
         _resolveAddress(user?.address, user?.phone, user?.email);
-    final status = _resolveStatus(relationship.processing);
-    final lastActive = _resolveLastActive(relationship.createdAt);
-    final routeName = _routeForRole(role);
-    final trackingArgs = _trackingArgsFor(
+    final zone = MemberTrackingLoader.zoneOf(
+      relationship.relationId,
+      location,
+      pending: relationship.processing == 'chuachapnhan',
+    );
+    final isAlert = zone.state == MemberZoneState.outside;
+    final trackingArgs = MemberTrackingArgs(
+      memberId: relationship.relationId,
+      relationshipId: relationship.id,
       role: role,
-      name: name,
-      status: status,
+      name: fullName,
       avatarUrl: avatarUrl,
       phoneNumber: user?.phone ?? '',
-      relationship: relationLabel ?? relationship.relationType,
-      lastActive: lastActive,
+      relationship:
+          relationLabel ??
+          MemberTrackingLoader.relationLabel(relationship.relationType),
+      location: location,
+      zone: zone,
     );
 
     return _MemberCardData(
       name: name,
       role: role,
-      status: status,
-      battery: '—',
+      // Thẻ hẹp nên bỏ bớt chữ, để trạng thái luôn hiện đủ.
+      status: zone.label.replaceFirst(' an toàn', ''),
+      battery: trackingArgs.batteryLabel,
       location: address,
       avatarUrl: avatarUrl,
       currentLocation: location,
-      statusDotColor: const Color(0xFF22C55E),
-      statusTextColor: const Color(0xFF008A8E),
+      statusDotColor: switch (zone.state) {
+        MemberZoneState.inside => const Color(0xFF22C55E),
+        MemberZoneState.outside => const Color(0xFFEF4444),
+        _ => const Color(0xFF94A3B8),
+      },
+      statusTextColor: isAlert
+          ? const Color(0xFFB91C1C)
+          : const Color(0xFF008A8E),
       accentColor: _accentColorFor(role),
-      batteryIcon: Icons.battery_unknown_rounded,
+      batteryIcon: location?.batteryLevel == null
+          ? Icons.battery_unknown_rounded
+          : Icons.battery_std_rounded,
       locationIcon: Icons.location_on_rounded,
       locationIconColor: const Color(0xFF008A8E),
       locationIconBackground: const Color(0x4D87E4DB),
-      routeName: routeName,
       trackingArgs: trackingArgs,
     );
   }
@@ -617,37 +654,6 @@ class HomePage extends StatelessWidget {
     return age;
   }
 
-  static String _resolveStatus(String processing) {
-    switch (processing) {
-      case 'chuachapnhan':
-        return 'Chờ xác nhận';
-      case 'xacnhan':
-        return 'Đã kết nối';
-      case 'huy':
-        return 'Đã hủy';
-      default:
-        return 'Chưa cập nhật';
-    }
-  }
-
-  static String _resolveLastActive(DateTime? createdAt) {
-    if (createdAt == null) {
-      return 'Chưa cập nhật';
-    }
-
-    final difference = DateTime.now().difference(createdAt);
-    if (difference.inMinutes < 1) {
-      return 'Vừa xong';
-    }
-    if (difference.inHours < 1) {
-      return '${difference.inMinutes} phút trước';
-    }
-    if (difference.inDays < 1) {
-      return '${difference.inHours} giờ trước';
-    }
-    return '${difference.inDays} ngày trước';
-  }
-
   static DateTime? _parseDate(String? value) {
     final trimmed = value?.trim();
     if (trimmed == null || trimmed.isEmpty) {
@@ -702,57 +708,6 @@ class HomePage extends StatelessWidget {
     }
   }
 
-  static String _routeForRole(MemberRole role) {
-    switch (role) {
-      case MemberRole.child:
-        return AppRoutes.kidManagement;
-      case MemberRole.senior:
-        return AppRoutes.seniorMemberDetail;
-      case MemberRole.adult:
-        return AppRoutes.adultMemberDetail;
-    }
-  }
-
-  static MemberTrackingArgs? _trackingArgsFor({
-    required MemberRole role,
-    required String name,
-    required String status,
-    required String avatarUrl,
-    required String phoneNumber,
-    required String relationship,
-    required String lastActive,
-  }) {
-    if (role == MemberRole.child) {
-      return null;
-    }
-
-    final fallback = role == MemberRole.senior
-        ? const MemberTrackingArgs.seniorFallback()
-        : const MemberTrackingArgs.adultFallback();
-
-    return MemberTrackingArgs(
-      role: role,
-      name: name,
-      status: status,
-      avatarUrl: avatarUrl,
-      phoneNumber: phoneNumber,
-      relationship: relationship,
-      battery: 0,
-      connectionStatus: status,
-      deviceName: fallback.deviceName,
-      lastActive: lastActive,
-      timeLabel: fallback.timeLabel,
-      mapCenter: fallback.mapCenter,
-      routeHistory: fallback.routeHistory,
-      playbackStartLabel: fallback.playbackStartLabel,
-      playbackEndLabel: fallback.playbackEndLabel,
-      totalDistanceLabel: fallback.totalDistanceLabel,
-      totalDurationLabel: fallback.totalDurationLabel,
-      stopCount: fallback.stopCount,
-      averageSpeedLabel: fallback.averageSpeedLabel,
-      timelineItems: fallback.timelineItems,
-    );
-  }
 }
 
 class _TopDecoration extends StatelessWidget {
@@ -764,26 +719,26 @@ class _TopDecoration extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            top: -96,
-            right: -170,
+            top: -40,
+            right: -190,
             child: Container(
               width: 342,
               height: 337,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF00D4DA).withValues(alpha: 0.88),
+                color: const Color(0xFF00D4DA).withValues(alpha: 0.35),
               ),
             ),
           ),
           Positioned(
-            top: -78,
-            right: -120,
+            top: -22,
+            right: -140,
             child: Container(
               width: 270,
               height: 270,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF009EA7).withValues(alpha: 0.78),
+                color: const Color(0xFF00ACB2).withValues(alpha: 0.85),
               ),
             ),
           ),
@@ -946,7 +901,7 @@ class _MemberCardsEmpty extends StatelessWidget {
       child: Center(
         child: Text(
           message,
-          style: GoogleFonts.publicSans(
+          style: GoogleFonts.beVietnamPro(
             color: const Color(0xFF6B7280),
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -1010,7 +965,8 @@ class _MemberCard extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Expanded(
+                          child: Row(
                           children: [
                             Stack(
                               clipBehavior: Clip.none,
@@ -1074,12 +1030,15 @@ class _MemberCard extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(width: 16),
-                            Column(
+                            Expanded(
+                              child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   data.name,
-                                  style: GoogleFonts.publicSans(
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.beVietnamPro(
                                     color: data.accentColor,
                                     fontSize: 20,
                                     fontWeight: FontWeight.w700,
@@ -1104,6 +1063,7 @@ class _MemberCard extends StatelessWidget {
                                     ],
                                   ),
                                   child: Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Container(
                                         width: 8,
@@ -1114,23 +1074,29 @@ class _MemberCard extends StatelessWidget {
                                         ),
                                       ),
                                       const SizedBox(width: 6),
-                                      Text(
+                                      Flexible(
+                                        child: Text(
                                         data.status,
-                                        style: GoogleFonts.publicSans(
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.beVietnamPro(
                                           color: data.statusTextColor,
                                           fontSize: 14,
                                           fontWeight: FontWeight.w500,
                                           height: 20 / 14,
                                         ),
                                       ),
+                                      ),
                                     ],
                                   ),
                                 ),
                               ],
                             ),
+                            ),
                           ],
                         ),
-                        const Spacer(),
+                        ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -1150,7 +1116,7 @@ class _MemberCard extends StatelessWidget {
                               const SizedBox(width: 4),
                               Text(
                                 data.battery,
-                                style: GoogleFonts.publicSans(
+                                style: GoogleFonts.beVietnamPro(
                                   color: const Color(0xFF4B5563),
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -1166,13 +1132,9 @@ class _MemberCard extends StatelessWidget {
                     InkWell(
                       borderRadius: BorderRadius.circular(40),
                       onTap: () {
-                        if (data.trackingArgs == null) {
-                          Navigator.pushNamed(context, data.routeName);
-                          return;
-                        }
                         Navigator.pushNamed(
                           context,
-                          data.routeName,
+                          AppRoutes.adultMemberDetail,
                           arguments: data.trackingArgs,
                         );
                       },
@@ -1215,7 +1177,7 @@ class _MemberCard extends StatelessWidget {
                                 children: [
                                   Text(
                                     'Vị trí hiện tại',
-                                    style: GoogleFonts.publicSans(
+                                    style: GoogleFonts.beVietnamPro(
                                       color: const Color(0xFF6B7280),
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,
@@ -1227,7 +1189,7 @@ class _MemberCard extends StatelessWidget {
                                     data.location,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.publicSans(
+                                    style: GoogleFonts.beVietnamPro(
                                       color: const Color(0xFF111827),
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
@@ -1274,6 +1236,7 @@ class _QuickActionsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
+      padding: EdgeInsets.zero,
       itemCount: actions.length,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -1380,7 +1343,7 @@ class _QuickActionCard extends StatelessWidget {
                     data.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.publicSans(
+                    style: GoogleFonts.beVietnamPro(
                       color: const Color(0xFF0F172A),
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -1392,7 +1355,7 @@ class _QuickActionCard extends StatelessWidget {
                     data.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.publicSans(
+                    style: GoogleFonts.beVietnamPro(
                       color: const Color(0xFF64748B),
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
@@ -1425,7 +1388,6 @@ class _MemberCardData {
     required this.locationIcon,
     required this.locationIconColor,
     required this.locationIconBackground,
-    required this.routeName,
     required this.trackingArgs,
   });
 
@@ -1443,8 +1405,7 @@ class _MemberCardData {
   final IconData locationIcon;
   final Color locationIconColor;
   final Color locationIconBackground;
-  final String routeName;
-  final MemberTrackingArgs? trackingArgs;
+  final MemberTrackingArgs trackingArgs;
 }
 
 class _MembersPayload {
@@ -1488,10 +1449,7 @@ class _MapBackground extends StatelessWidget {
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
       ),
       children: [
-        TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-          userAgentPackageName: 'family_guard',
-        ),
+        const AppMapLayer(),
         MarkerLayer(
           markers: [
             Marker(

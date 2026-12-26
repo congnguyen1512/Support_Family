@@ -1,289 +1,340 @@
+import 'dart:async';
+
+import 'package:family_guard/core/network/api_exception.dart';
+import 'package:family_guard/features/app_control/data/app_control_repository.dart';
 import 'package:family_guard/features/kid_management/presentation/shared/kid_management_data.dart';
 import 'package:family_guard/features/kid_management/presentation/shared/kid_management_ui.dart';
+import 'package:family_guard/features/tracking/presentation/screens/member_tracking/member_tracking_models.dart';
 import 'package:flutter/material.dart';
 
+/// Phụ huynh xem thời gian dùng, chặn và giới hạn ứng dụng trên máy của bé.
 class KidDeviceControlScreen extends StatefulWidget {
-  const KidDeviceControlScreen({super.key});
+  const KidDeviceControlScreen({super.key, required this.member});
+
+  final MemberTrackingArgs member;
 
   @override
   State<KidDeviceControlScreen> createState() => _KidDeviceControlScreenState();
 }
 
 class _KidDeviceControlScreenState extends State<KidDeviceControlScreen> {
-  bool _deviceLocked = false;
-  bool _internetEnabled = true;
-  bool _installEnabled = true;
-  bool _locationEnabled = true;
-  String _lastUpdated = '2 phút trước';
+  static const _repository = AppControlRepository();
+  static const _limitChoices = [15, 30, 60, 90, 120, 180];
+
+  MemberTrackingArgs get _kid => widget.member;
+
+  AppControlState? _state;
+  String? _error;
+  bool _saving = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (!_saving) {
+        _load();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final state = await _repository.load(_kid.memberId);
+      if (mounted && !_saving) {
+        setState(() {
+          _state = (
+            device: state.device,
+            apps: _keepOrder(_state?.apps, state.apps),
+          );
+          _error = null;
+        });
+      }
+    } catch (error) {
+      _showLoadError(error);
+    }
+  }
+
+  /// Tự tải lại không được đổi chỗ các dòng, nếu không phụ huynh dễ bấm nhầm
+  /// ứng dụng khác. Ứng dụng mới cài nằm cuối danh sách.
+  static List<ManagedApp> _keepOrder(
+    List<ManagedApp>? shown,
+    List<ManagedApp> loaded,
+  ) {
+    if (shown == null) {
+      return loaded;
+    }
+    final byPackage = {for (final app in loaded) app.packageName: app};
+    return [
+      for (final app in shown) ?byPackage.remove(app.packageName),
+      ...byPackage.values,
+    ];
+  }
+
+  void _showLoadError(Object error) {
+    if (mounted) {
+      setState(() => _error = _messageOf(error));
+    }
+  }
+
+  static String _messageOf(Object error) => error is ApiException
+      ? error.message
+      : 'Không kết nối được máy chủ. Vui lòng thử lại.';
+
+  Future<void> _save(Future<void> Function(String memberId) change) async {
+    if (_saving) {
+      return;
+    }
+    setState(() => _saving = true);
+    String? failure;
+    try {
+      await change(_kid.memberId);
+    } catch (error) {
+      failure = _messageOf(error);
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() => _saving = false);
+    if (failure != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('Chưa lưu được: $failure')));
+    }
+    await _load();
+  }
+
+  Future<void> _pickLimit(ManagedApp app) async {
+    // 0 nghĩa là bỏ giới hạn; null là đóng bảng mà không chọn.
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Giới hạn ${app.label} mỗi ngày',
+              style: Theme.of(sheetContext).textTheme.titleMedium,
+            ),
+            for (final minutes in [0, ..._limitChoices])
+              ListTile(
+                title: Text(
+                  minutes == 0 ? 'Không giới hạn' : formatMinutes(minutes),
+                ),
+                trailing: minutes == (app.dailyLimitMinutes ?? 0)
+                    ? const Icon(Icons.check_rounded, color: Color(0xFF00ACB2))
+                    : null,
+                onTap: () => Navigator.pop(sheetContext, minutes),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    await _save(
+      (memberId) => _repository.setLimit(
+        memberId,
+        app.packageName,
+        picked == 0 ? null : picked,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return KidDetailScaffold(
-      title: 'Điều khiển thiết bị',
+      title: 'Quản lý ứng dụng',
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _body(),
+      ),
+    );
+  }
+
+  List<Widget> _body() {
+    final state = _state;
+    if (state == null && _error != null) {
+      return [
+        _note('Không tải được dữ liệu.\n$_error'),
+        const SizedBox(height: 12),
+        KidFilledPillButton(
+          label: 'Thử lại',
+          backgroundColor: const Color(0xFF00ACB2),
+          foregroundColor: Colors.white,
+          onTap: _load,
+        ),
+      ];
+    }
+    if (state == null) {
+      return const [
+        Padding(
+          padding: EdgeInsets.only(top: 80),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ];
+    }
+    final device = state.device;
+    if (device == null) {
+      return [
+        _note(
+          'Máy của ${_kid.name} chưa kết nối. Hãy đăng nhập tài khoản của bé '
+          'trên điện thoại Android của bé, rồi mở app một lần.',
+        ),
+      ];
+    }
+    final total = state.apps.fold(0, (sum, app) => sum + app.minutesToday);
+    return [
+      _deviceCard(device, total),
+      if (!device.usageAccess || !device.overlayAccess) ...[
+        const SizedBox(height: 12),
+        _note(
+          'Máy của bé chưa cấp đủ quyền nên chưa chặn được. Trên máy của bé, '
+          'mở Cá nhân, chọn Quản lý ứng dụng rồi bật các quyền còn thiếu.',
+        ),
+      ],
+      const SizedBox(height: 16),
+      KidSurfaceCard(
+        padding: const EdgeInsets.all(20),
+        child: KidDeviceToggleRow(
+          icon: Icons.pause_circle_outline_rounded,
+          iconBackground: const Color(0x4DFFDAD6),
+          title: 'Tạm dừng mọi ứng dụng',
+          subtitle: 'Bé chỉ còn gọi điện và mở Support Family',
+          value: device.paused,
+          onChanged: (value) =>
+              _save((memberId) => _repository.setPaused(memberId, value)),
+        ),
+      ),
+      const SizedBox(height: 24),
+      const KidSectionHeading('Ứng dụng'),
+      const SizedBox(height: 12),
+      KidSurfaceCard(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        child: Column(children: [for (final app in state.apps) _appRow(app)]),
+      ),
+    ];
+  }
+
+  Widget _deviceCard(ManagedDevice device, int totalMinutes) {
+    return KidSurfaceCard(
+      child: Row(
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: const Color(0xFFEFF5F4),
-              borderRadius: BorderRadius.circular(48),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Thiết bị đang hoạt động',
-                        style: kidTextStyle(
-                          size: 14,
-                          weight: FontWeight.w500,
-                          color: const Color(0xFF3C4949),
-                          height: 20 / 14,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'iPhone 15 Pro',
-                        style: kidTextStyle(
-                          size: 24,
-                          weight: FontWeight.w700,
-                          color: const Color(0xFF171D1D),
-                          height: 32 / 24,
-                          letterSpacing: -0.6,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF01ADB2),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'ĐƯỢC GIÁM SÁT',
-                            style: kidTextStyle(
-                              size: 12,
-                              weight: FontWeight.w500,
-                              color: const Color(0xFF3C4949),
-                              height: 16 / 12,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 24),
-                Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE6BE9B),
-                    borderRadius: BorderRadius.circular(32),
-                  ),
-                  child: const Icon(
-                    Icons.smartphone_rounded,
-                    color: Color(0xFF334155),
-                    size: 44,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'TRUNG TÂM ĐIỀU KHIỂN',
-            style: kidTextStyle(
-              size: 12,
-              weight: FontWeight.w600,
-              color: const Color(0xFF3C4949),
-              height: 16 / 12,
-              letterSpacing: 1.2,
-            ),
-          ),
-          const SizedBox(height: 16),
-          KidSurfaceCard(
-            padding: const EdgeInsets.all(20),
-            radius: 32,
+          Expanded(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                KidDeviceToggleRow(
-                  icon: Icons.lock_outline_rounded,
-                  iconBackground: const Color(0xFFE3E9E9),
-                  title: 'Khóa thiết bị',
-                  subtitle: 'Khóa thiết bị từ xa tức thì',
-                  value: _deviceLocked,
-                  onChanged: (value) => setState(() => _deviceLocked = value),
+                Text(
+                  '${_kid.name} dùng hôm nay',
+                  style: _small,
                 ),
-                const SizedBox(height: 24),
-                KidDeviceToggleRow(
-                  icon: Icons.wifi_rounded,
-                  iconBackground: const Color(0x4DBDEBEC),
-                  title: 'Truy cập Internet',
-                  subtitle: 'Quản lý kết nối',
-                  value: _internetEnabled,
-                  onChanged: (value) =>
-                      setState(() => _internetEnabled = value),
+                const SizedBox(height: 4),
+                Text(
+                  device.usageAccess ? formatMinutes(totalMinutes) : '--',
+                  style: kidTextStyle(
+                    size: 28,
+                    weight: FontWeight.w800,
+                    color: const Color(0xFF171D1D),
+                  ),
                 ),
-                const SizedBox(height: 24),
-                KidDeviceToggleRow(
-                  icon: Icons.apps_rounded,
-                  iconBackground: const Color(0xFFE3E9E9),
-                  title: 'Tải ứng dụng',
-                  subtitle: 'Cho phép tải ứng dụng',
-                  value: _installEnabled,
-                  onChanged: (value) => setState(() => _installEnabled = value),
+                const SizedBox(height: 8),
+                Text('${device.name} · ${device.osVersion}', style: _small),
+                Text(_lastSeen(device.lastSeen), style: _small),
+              ],
+            ),
+          ),
+          const Icon(
+            Icons.smartphone_rounded,
+            size: 44,
+            color: Color(0xFF00ACB2),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _lastSeen(DateTime? time) {
+    if (time == null) {
+      return 'Chưa cập nhật';
+    }
+    final ago = DateTime.now().difference(time);
+    if (ago.inMinutes < 2) {
+      return 'Vừa cập nhật';
+    }
+    if (ago.inHours < 1) {
+      return 'Cập nhật ${ago.inMinutes} phút trước';
+    }
+    return ago.inDays < 1
+        ? 'Cập nhật ${ago.inHours} giờ trước'
+        : 'Cập nhật ${ago.inDays} ngày trước';
+  }
+
+  Widget _appRow(ManagedApp app) {
+    final limit = app.dailyLimitMinutes;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: const Color(0x3301ADB2),
+            foregroundColor: const Color(0xFF00696C),
+            child: Text(app.label.characters.first.toUpperCase()),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  app.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: kidTextStyle(
+                    size: 15,
+                    weight: FontWeight.w600,
+                    color: const Color(0xFF171D1D),
+                  ),
                 ),
-                const SizedBox(height: 24),
-                KidDeviceToggleRow(
-                  icon: Icons.location_on_rounded,
-                  iconBackground: const Color(0xFFE3E9E9),
-                  title: 'Vị trí',
-                  subtitle: 'Kích hoạt theo dõi vị trí',
-                  value: _locationEnabled,
-                  onChanged: (value) =>
-                      setState(() => _locationEnabled = value),
+                Text(
+                  app.blocked
+                      ? 'Đang chặn'
+                      : limit == null
+                      ? formatMinutes(app.minutesToday)
+                      : '${formatMinutes(app.minutesToday)} / ${formatMinutes(limit)}',
+                  style: app.blocked || app.outOfTime
+                      ? _small.copyWith(color: const Color(0xFFBA1A1A))
+                      : _small,
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: KidInfoGridCard(
-                  leading: Row(
-                    children: [
-                      const Icon(
-                        Icons.battery_3_bar_rounded,
-                        size: 18,
-                        color: Color(0xFF171D1D),
-                      ),
-                      const Spacer(),
-                      Text(
-                        '78%',
-                        style: kidTextStyle(
-                          size: 12,
-                          weight: FontWeight.w700,
-                          color: const Color(0xFF171D1D),
-                          height: 16 / 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                  label: 'Pin',
-                  value: 'Tối ưu',
-                ),
-              ),
-              const SizedBox(width: 16),
-              const Expanded(
-                child: KidInfoGridCard(
-                  leading: Icon(
-                    Icons.update_rounded,
-                    size: 18,
-                    color: Color(0xFF171D1D),
-                  ),
-                  label: 'Phiên bản',
-                  value: 'iOS 17.4',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          KidSurfaceCard(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-            radius: 32,
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE9EFEF),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.sync_rounded,
-                    size: 18,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Lần cuối cập nhật',
-                        style: kidTextStyle(
-                          size: 12,
-                          weight: FontWeight.w500,
-                          color: const Color(0xFF3C4949),
-                          height: 16 / 12,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _lastUpdated,
-                        style: kidTextStyle(
-                          size: 14,
-                          weight: FontWeight.w600,
-                          color: const Color(0xFF171D1D),
-                          height: 20 / 14,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                KidFilledPillButton(
-                  label: 'Tải lại',
-                  backgroundColor: const Color(0x3301ADB2),
-                  foregroundColor: const Color(0xFF171D1D),
-                  onTap: () => setState(() => _lastUpdated = 'Vừa xong'),
-                ),
-              ],
+          IconButton(
+            tooltip: 'Giới hạn giờ dùng',
+            icon: Icon(
+              Icons.timer_outlined,
+              color: limit == null
+                  ? const Color(0xFF94A3B8)
+                  : const Color(0xFF00ACB2),
             ),
+            onPressed: () => _pickLimit(app),
           ),
-          const SizedBox(height: 20),
-          InkWell(
-            onTap: () => _showPauseDialog(context),
-            borderRadius: BorderRadius.circular(48),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              decoration: BoxDecoration(
-                color: const Color(0x4DFFDAD6),
-                borderRadius: BorderRadius.circular(48),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.pause_circle_outline_rounded,
-                    color: Color(0xFFBA1A1A),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Tạm dừng mọi hoạt động',
-                    style: kidTextStyle(
-                      size: 16,
-                      weight: FontWeight.w600,
-                      color: const Color(0xFFBA1A1A),
-                      height: 24 / 16,
-                    ),
-                  ),
-                ],
-              ),
+          // Bật nghĩa là bé được mở ứng dụng này.
+          KidHubSwitch(
+            value: !app.blocked,
+            onChanged: (allowed) => _save(
+              (memberId) =>
+                  _repository.setBlocked(memberId, app.packageName, !allowed),
             ),
           ),
         ],
@@ -291,118 +342,19 @@ class _KidDeviceControlScreenState extends State<KidDeviceControlScreen> {
     );
   }
 
-  Future<void> _showPauseDialog(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.75),
-      builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 38),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(32, 32, 32, 24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x40000000),
-                  blurRadius: 50,
-                  offset: Offset(0, 25),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: const Color(0x1AFF6B6B),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.pause_circle_outline_rounded,
-                    color: Color(0xFFDC2626),
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Tạm dừng mọi hoạt động',
-                  textAlign: TextAlign.center,
-                  style: kidTextStyle(
-                    size: 20,
-                    weight: FontWeight.w700,
-                    color: const Color(0xFF0F172A),
-                    height: 28 / 20,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Thiết bị sẽ bị vô hiệu hóa ngay lập tức',
-                  textAlign: TextAlign.center,
-                  style: kidTextStyle(
-                    size: 16,
-                    weight: FontWeight.w400,
-                    color: const Color(0xFF64748B),
-                    height: 26 / 16,
-                  ),
-                ),
-                const SizedBox(height: 32),
-                SizedBox(
-                  width: 170,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(dialogContext).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Thiết bị đã được chuyển sang chế độ tạm dừng.',
-                          ),
-                        ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF6B6B),
-                      foregroundColor: Colors.white,
-                      elevation: 12,
-                      shadowColor: const Color(0x3319A7A8),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(
-                      'Tạm dừng',
-                      style: kidTextStyle(
-                        size: 16,
-                        weight: FontWeight.w600,
-                        color: Colors.white,
-                        height: 24 / 16,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: Text(
-                    'Hủy',
-                    style: kidTextStyle(
-                      size: 16,
-                      weight: FontWeight.w500,
-                      color: const Color(0xFF64748B),
-                      height: 24 / 16,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
+  static final _small = kidTextStyle(
+    size: 13,
+    weight: FontWeight.w400,
+    color: const Color(0xFF3C4949),
+    height: 19 / 13,
+  );
+
+  Widget _note(String text) => Container(
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF4E5),
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Text(text, style: _small),
+  );
 }

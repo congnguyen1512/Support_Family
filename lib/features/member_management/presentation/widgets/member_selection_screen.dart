@@ -1,4 +1,5 @@
 import 'package:family_guard/core/constants/app_routes.dart';
+import 'package:family_guard/core/di/app_dependencies.dart';
 import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/features/member_management/presentation/models/member_management_demo_data.dart';
 import 'package:flutter/material.dart';
@@ -19,15 +20,56 @@ class MemberSelectionScreen extends StatefulWidget {
 class _MemberSelectionScreenState extends State<MemberSelectionScreen> {
   int selectedIndex = 0;
 
-  List<MemberManagementMember> get _members =>
-      filterMemberManagementMembers(
-        widget.args.query,
-        mode: widget.args.mode,
-      );
+  List<MemberManagementMember>? _members;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final relationships = await AppDependencies.instance
+          .getRelationshipsUseCase();
+      if (!mounted) return;
+      setState(() {
+        _members = filterMemberManagementMembers([
+          for (final item in relationships)
+            if (item.processing != 'huy')
+              MemberManagementMember.fromRelationship(item, null),
+        ], widget.args.query);
+      });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final members = _members;
+    if (members == null || members.isEmpty) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF0F8F7),
+        body: SafeArea(
+          child: Column(
+            children: [
+              _Header(onClose: () => Navigator.maybePop(context)),
+              Expanded(
+                child: Center(
+                  child: _failed
+                      ? const Text('Chưa tải được danh sách thành viên.')
+                      : members == null
+                      ? const CircularProgressIndicator()
+                      : const Text('Chưa có thành viên nào.'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final safeSelectedIndex = selectedIndex >= members.length
         ? 0
         : selectedIndex;
@@ -70,7 +112,7 @@ class _MemberSelectionScreenState extends State<MemberSelectionScreen> {
                                 crossAxisCount: 2,
                                 crossAxisSpacing: 10,
                                 mainAxisSpacing: 16,
-                                childAspectRatio: 179 / 184,
+                                mainAxisExtent: 192,
                               ),
                           itemBuilder: (context, index) {
                             final member = members[index];
@@ -148,9 +190,6 @@ class _Header extends StatelessWidget {
     return AppBackHeaderBar(
       title: 'Chọn thành viên',
       onBack: onClose,
-      titleFontSize: 24,
-      leadingSize: 32,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
     );
   }
 }
@@ -168,9 +207,9 @@ class _MemberCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = member.invitationPending
-        ? const Color(0xFF94A3B8)
-        : const Color(0xFF22C55E);
+    final statusColor = member.presenceLabel == 'Trực tuyến'
+        ? const Color(0xFF22C55E)
+        : const Color(0xFF94A3B8);
 
     return GestureDetector(
       onTap: onTap,
@@ -197,7 +236,7 @@ class _MemberCard extends StatelessWidget {
               ],
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
               child: Column(
                 children: [
                   Stack(
@@ -248,9 +287,11 @@ class _MemberCard extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     member.name,
-                    style: GoogleFonts.publicSans(
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.beVietnamPro(
                       color: const Color(0xFF0F172A),
-                      fontSize: 18,
+                      fontSize: 16,
                       fontWeight: FontWeight.w700,
                       height: 28 / 18,
                     ),

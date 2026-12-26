@@ -246,7 +246,7 @@ Future<void> showExternalAppConfirmSheet(
                           },
                           style: ElevatedButton.styleFrom(
                             minimumSize: const Size.fromHeight(54),
-                            backgroundColor: const Color(0xFF01ADB2),
+                            backgroundColor: const Color(0xFF00ACB2),
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(32),

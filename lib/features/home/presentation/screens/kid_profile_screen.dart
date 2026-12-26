@@ -1,12 +1,15 @@
 // ignore_for_file: unused_element
 
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/core/constants/app_routes.dart';
 import 'package:family_guard/core/di/app_dependencies.dart';
 import 'package:family_guard/core/session/current_user_view_data.dart';
 import 'package:family_guard/core/widgets/app_bottom_menu.dart';
-import 'package:family_guard/features/home/presentation/screens/kid_flow_models.dart';
+import 'package:family_guard/features/app_control/presentation/screens/kid_app_control_screen.dart';
 import 'package:family_guard/features/notification/presentation/screens/notification_screen.dart';
 import 'package:family_guard/features/profile_security/presentation/screens/personal_info_screen.dart';
+import 'package:family_guard/features/safe_zone/data/datasources/safe_zone_service.dart';
+import 'package:family_guard/features/safe_zone/domain/entities/safe_zone.dart';
 import 'package:family_guard/features/settings/presentation/screens/settings_app_theme_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,7 +17,7 @@ import 'package:google_fonts/google_fonts.dart';
 class KidProfileScreen extends StatelessWidget {
   const KidProfileScreen({super.key});
 
-  static const _bg = Color(0xFFF7FBFF);
+  static const _bg = Color(0xFFF0F8F7);
   static const _surface = Colors.white;
   static const _teal = Color(0xFF11B7B3);
   static const _tealDark = Color(0xFF0D7F7B);
@@ -30,29 +33,34 @@ class KidProfileScreen extends StatelessWidget {
         child: Stack(
           children: [
             Positioned.fill(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 126),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildHeader(),
-                    const SizedBox(height: 18),
-                    FutureBuilder(
-                      future: AppDependencies.instance.getSavedSessionUseCase(),
-                      builder: (context, snapshot) {
-                        return _buildProfileCard(
-                          CurrentUserViewData.fromSession(snapshot.data),
-                        );
-                      },
+              child: Column(
+                children: [
+                  const AppBackHeaderBar(title: 'Thông tin cá nhân', showLeading: false),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 126),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FutureBuilder(
+                            future: AppDependencies.instance.getSavedSessionUseCase(),
+                            builder: (context, snapshot) {
+                              return _buildProfileCard(
+                                CurrentUserViewData.fromSession(snapshot.data),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 18),
+                          _withFamilyData(_buildFamilyTrustCard),
+                          const SizedBox(height: 18),
+                          _withFamilyData(_buildActionList),
+                          const SizedBox(height: 18),
+                          _buildLogoutButton(context),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 18),
-                    _buildFamilyTrustCard(context),
-                    const SizedBox(height: 18),
-                    _buildActionList(context),
-                    const SizedBox(height: 18),
-                    _buildLogoutButton(context),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             const Positioned(
@@ -74,22 +82,6 @@ class KidProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader() {
-    return SizedBox(
-      height: 42,
-      child: Center(
-        child: Text(
-          'Thông tin cá nhân',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.lexend(
-            color: _text,
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _legacyBuildProfileCard(CurrentUserViewData userView) {
     return Container(
@@ -117,7 +109,7 @@ class KidProfileScreen extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   userView.initials,
-                  style: GoogleFonts.lexend(
+                  style: GoogleFonts.beVietnamPro(
                     color: _text,
                     fontSize: 36,
                     fontWeight: FontWeight.w700,
@@ -147,7 +139,7 @@ class KidProfileScreen extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             'Xôi',
-            style: GoogleFonts.lexend(
+            style: GoogleFonts.beVietnamPro(
               color: _text,
               fontSize: 26,
               fontWeight: FontWeight.w700,
@@ -205,7 +197,7 @@ class KidProfileScreen extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   initials.isEmpty ? 'U' : initials,
-                  style: GoogleFonts.lexend(
+                  style: GoogleFonts.beVietnamPro(
                     color: _text,
                     fontSize: 36,
                     fontWeight: FontWeight.w700,
@@ -235,7 +227,7 @@ class KidProfileScreen extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             shortName.isEmpty ? 'Ban' : shortName,
-            style: GoogleFonts.lexend(
+            style: GoogleFonts.beVietnamPro(
               color: _text,
               fontSize: 26,
               fontWeight: FontWeight.w700,
@@ -257,7 +249,28 @@ class KidProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildFamilyTrustCard(BuildContext context) {
+  /// Vùng và người thân lấy từ server; dựng lại khi tải xong.
+  Widget _withFamilyData(
+    Widget Function(BuildContext context, SafeZoneService service) builder,
+  ) {
+    final service = AppDependencies.instance.safeZoneService;
+    service.initialize();
+    return ListenableBuilder(
+      listenable: service,
+      builder: (context, _) => builder(context, service),
+    );
+  }
+
+  static String _familyText(List<SafeZoneMember> members) {
+    if (members.isEmpty) return 'Chưa có người thân nào kết nối';
+    final names = members.take(2).map((m) => m.name).join(', ');
+    final others = members.length - 2;
+    return others > 0
+        ? 'Đang kết nối với $names và $others người khác'
+        : 'Đang kết nối với $names';
+  }
+
+  Widget _buildFamilyTrustCard(BuildContext context, SafeZoneService service) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -272,7 +285,7 @@ class KidProfileScreen extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Kết nối gia đình của con',
-                  style: GoogleFonts.lexend(
+                  style: GoogleFonts.beVietnamPro(
                     color: _text,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -294,7 +307,7 @@ class KidProfileScreen extends StatelessWidget {
                   ),
                   child: Text(
                     'Mở chat',
-                    style: GoogleFonts.lexend(
+                    style: GoogleFonts.beVietnamPro(
                       color: _tealDark,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -307,18 +320,17 @@ class KidProfileScreen extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              ...KidFlowModels.threads
-                  .skip(1)
-                  .take(2)
-                  .map(
-                    (thread) => Padding(
+              ...service.members.take(2).map(
+                    (member) => Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: CircleAvatar(
                         radius: 22,
-                        backgroundColor: thread.person.accent,
+                        backgroundColor: _softBlue,
                         child: Text(
-                          thread.person.initial,
-                          style: GoogleFonts.lexend(
+                          member.name.isEmpty
+                              ? '?'
+                              : member.name.characters.first.toUpperCase(),
+                          style: GoogleFonts.beVietnamPro(
                             color: _text,
                             fontWeight: FontWeight.w700,
                           ),
@@ -329,7 +341,7 @@ class KidProfileScreen extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  'Mẹ, Bố và 1 người khác luôn thấy vị trí khi khẩn cấp',
+                  _familyText(service.members),
                   style: GoogleFonts.beVietnamPro(
                     color: _muted,
                     fontSize: 13,
@@ -344,7 +356,8 @@ class KidProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildActionList(BuildContext context) {
+  Widget _buildActionList(BuildContext context, SafeZoneService service) {
+    final zones = service.zones.where((zone) => zone.isActive).toList();
     return Column(
       children: [
         InkWell(
@@ -354,7 +367,7 @@ class KidProfileScreen extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
             decoration: BoxDecoration(
-              color: const Color(0xFFC8DEE0),
+              color: const Color(0xFFDDF3F3),
               borderRadius: BorderRadius.circular(32),
             ),
             child: Column(
@@ -370,7 +383,7 @@ class KidProfileScreen extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Vùng An Toàn',
+                        'Vùng an toàn',
                         style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFF0A6F74),
                           fontSize: 18,
@@ -389,7 +402,7 @@ class KidProfileScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        'Đang Bật',
+                        zones.isEmpty ? 'Chưa bật' : 'Đang bật',
                         style: GoogleFonts.beVietnamPro(
                           color: Colors.white,
                           fontSize: 11,
@@ -404,7 +417,9 @@ class KidProfileScreen extends StatelessWidget {
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
-                  children: [_safeZoneChip('Nhà'), _safeZoneChip('Trường học')],
+                  children: zones.isEmpty
+                      ? [_safeZoneChip('Chưa có vùng nào')]
+                      : [for (final zone in zones) _safeZoneChip(zone.name)],
                 ),
               ],
             ),
@@ -415,8 +430,8 @@ class KidProfileScreen extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFFF2F2F2),
-            borderRadius: BorderRadius.circular(32),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
             children: [
@@ -436,7 +451,7 @@ class KidProfileScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const Divider(height: 1, color: Color(0xFFD7DEE4)),
+              const Divider(height: 1, color: Color(0xFFEDF2F4)),
               _profileMenuRow(
                 icon: Icons.notifications,
                 title: 'Thông báo',
@@ -447,7 +462,17 @@ class KidProfileScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const Divider(height: 1, color: Color(0xFFD7DEE4)),
+              const Divider(height: 1, color: Color(0xFFEDF2F4)),
+              _profileMenuRow(
+                icon: Icons.tune_rounded,
+                title: 'Quản lý ứng dụng',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const KidAppControlScreen(),
+                  ),
+                ),
+              ),
+              const Divider(height: 1, color: Color(0xFFEDF2F4)),
               _profileMenuRow(
                 icon: Icons.palette_outlined,
                 title: 'Màu sắc ứng dụng',
@@ -495,7 +520,7 @@ class KidProfileScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           children: [
-            Icon(icon, color: const Color(0xFF7B858A), size: 24),
+            Icon(icon, color: const Color(0xFF00ACB2), size: 22),
             const SizedBox(width: 16),
             Expanded(
               child: Text(
@@ -533,7 +558,7 @@ class KidProfileScreen extends StatelessWidget {
         child: Text(
           'Đăng xuất',
           textAlign: TextAlign.center,
-          style: GoogleFonts.lexend(
+          style: GoogleFonts.beVietnamPro(
             color: const Color(0xFFEF4444),
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -565,7 +590,7 @@ class KidProfileScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   'Đăng xuất?',
-                  style: GoogleFonts.lexend(
+                  style: GoogleFonts.beVietnamPro(
                     color: _text,
                     fontSize: 20,
                     fontWeight: FontWeight.w700,

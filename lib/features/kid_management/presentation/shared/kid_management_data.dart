@@ -14,45 +14,6 @@ const kidAvatarUrl =
 const kidMapCenter = LatLng(16.0544, 108.2022);
 const safeZoneCenter = LatLng(16.0544, 108.2022);
 
-const kidTrackingArgs = MemberTrackingArgs(
-  role: MemberRole.child,
-  name: kidName,
-  status: kidStatus,
-  avatarUrl: kidAvatarUrl,
-  phoneNumber: '+84 912 345 678',
-  relationship: 'Con',
-  battery: 78,
-  connectionStatus: 'Được giám sát',
-  deviceName: 'iPhone 15 Pro',
-  lastActive: '2 phút trước',
-  timeLabel: '08:42 AM',
-  mapCenter: kidMapCenter,
-  routeHistory: [
-    LatLng(16.0561, 108.2048),
-    LatLng(16.0554, 108.2040),
-    LatLng(16.0549, 108.2033),
-    LatLng(16.0544, 108.2028),
-    LatLng(16.0544, 108.2022),
-  ],
-  playbackStartLabel: '07:20 AM',
-  playbackEndLabel: '03:45 PM',
-  totalDistanceLabel: '3 km',
-  totalDurationLabel: '1h 42m',
-  stopCount: 2,
-  averageSpeedLabel: '2.2 km/h',
-  timelineItems: [
-    TrackingTimelineItem(timeLabel: '07:20 AM', title: 'Rời nhà'),
-    TrackingTimelineItem(timeLabel: '07:45 AM', title: 'Đến trường'),
-    TrackingTimelineItem(timeLabel: '11:15 AM', title: 'Ra sân chơi'),
-    TrackingTimelineItem(
-      timeLabel: '12:00 PM',
-      title: 'Quay lại lớp',
-      highlighted: true,
-    ),
-    TrackingTimelineItem(timeLabel: '03:45 PM', title: 'Chuẩn bị tan học'),
-  ],
-);
-
 TextStyle kidTextStyle({
   required double size,
   required FontWeight weight,
@@ -111,11 +72,7 @@ void openFamilyMap(BuildContext context) {
 }
 
 void openRoutePlayback(BuildContext context) {
-  Navigator.pushNamed(
-    context,
-    AppRoutes.routePlayback,
-    arguments: kidTrackingArgs,
-  );
+  Navigator.pushNamed(context, AppRoutes.routePlayback);
 }
 
 void openSafeZone(BuildContext context) {

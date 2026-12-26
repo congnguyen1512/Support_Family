@@ -1,48 +1,56 @@
 import 'package:family_guard/core/constants/app_colors.dart';
 import 'package:family_guard/core/constants/app_routes.dart';
 import 'package:family_guard/core/di/app_dependencies.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/features/calling/presentation/screens/call_flow_models.dart';
 import 'package:family_guard/features/member_management/domain/entities/relation_direction_helper.dart';
+import 'package:family_guard/features/chat/presentation/screens/chat_models.dart';
+import 'package:family_guard/features/tracking/data/member_tracking_loader.dart';
+import 'package:family_guard/features/tracking/presentation/screens/family_map_screen.dart';
 import 'package:family_guard/features/tracking/presentation/screens/member_tracking/member_tracking_models.dart';
+import 'package:family_guard/features/tracking/presentation/widgets/member_route_map.dart';
 import 'package:family_guard/features/calling/presentation/widgets/call_bottom_sheets.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Màn chi tiết dùng chung cho trẻ em, người lớn và người già.
 class AdultMemberDetailScreen extends StatelessWidget {
   const AdultMemberDetailScreen({super.key, required this.args});
 
-  final MemberTrackingArgs args;
+  final MemberTrackingArgs? args;
 
-  static MemberTrackingArgs fromRoute(BuildContext context) {
+  static MemberTrackingArgs? fromRoute(BuildContext context) {
     final routeArgs = ModalRoute.of(context)?.settings.arguments;
-    return routeArgs is MemberTrackingArgs
-        ? routeArgs
-        : const MemberTrackingArgs.adultFallback();
+    return routeArgs is MemberTrackingArgs ? routeArgs : null;
   }
 
   @override
   Widget build(BuildContext context) {
-    return _MemberDetailScaffold(
-      args: args,
-      onCallTap: () => showRoleCallOptionsSheet(
-        context,
-        target: CallTargetArgs(
-          name: args.name,
-          avatarUrl: args.avatarUrl,
-          role: args.role,
+    final args = this.args;
+    if (args == null) {
+      return const Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              AppBackHeaderBar(title: 'Chi tiết thành viên'),
+              Expanded(
+                child: RouteEmptyMessage(
+                  message: 'Hãy chọn một thành viên để xem chi tiết.',
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
+      );
+    }
+    return _MemberDetailScaffold(args: args);
   }
 }
 
 class _MemberDetailScaffold extends StatefulWidget {
-  const _MemberDetailScaffold({required this.args, required this.onCallTap});
+  const _MemberDetailScaffold({required this.args});
 
   final MemberTrackingArgs args;
-  final VoidCallback onCallTap;
 
   @override
   State<_MemberDetailScaffold> createState() => _MemberDetailScaffoldState();
@@ -75,14 +83,51 @@ class _MemberDetailScaffoldState extends State<_MemberDetailScaffold> {
     return [_relationship, ..._defaultRelationshipOptions];
   }
 
+  late MemberTrackingArgs _args = widget.args;
+
   @override
   void initState() {
     super.initState();
     _relationship = widget.args.relationship;
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final latest = await MemberTrackingLoader.loadMember(_args.memberId);
+      if (!mounted || latest == null) {
+        return;
+      }
+      setState(() {
+        _args = latest;
+        // Nơi mở màn hình có thể đã suy ra nhãn quan hệ chính xác hơn.
+        if (_relationship.isEmpty) {
+          _relationship = latest.relationship;
+        }
+      });
+    } catch (_) {
+      _showMessage('Chưa tải được dữ liệu mới nhất của thành viên.');
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
+  }
+
+  Future<int?> _relationshipId() async {
+    return _args.relationshipId ??
+        (await MemberTrackingLoader.loadMember(_args.memberId))?.relationshipId;
   }
 
   Future<void> _showRelationshipDialog() async {
-    final selectedRelationship = await showDialog<String>(
+    final selected = await showDialog<String>(
       context: context,
       builder: (dialogContext) => _RelationshipEditDialog(
         initialValue: _relationship,
@@ -90,30 +135,30 @@ class _MemberDetailScaffoldState extends State<_MemberDetailScaffold> {
       ),
     );
 
-    if (!mounted || selectedRelationship == null) {
+    if (!mounted || selected == null) {
       return;
     }
 
-    setState(() {
-      _relationship = selectedRelationship;
-    });
-
     try {
-      final relationships = await AppDependencies.instance.getRelationshipsUseCase();
-      final match = relationships.where((r) {
-        final u = r.relationUser;
-        return (u?.name != null && u!.name == widget.args.name) ||
-               (u?.phone != null && u!.phone == widget.args.phoneNumber);
-      }).firstOrNull;
-
-      if (match != null) {
-        await AppDependencies.instance.updateRelationshipUseCase(
-          id: match.id,
-          relationType: selectedRelationship,
-          reverseRelationType: RelationDirectionHelper.resolveReverseRelation(selectedRelationship),
-        );
+      final id = await _relationshipId();
+      if (id == null) {
+        _showMessage('Không tìm thấy thành viên này trong gia đình.');
+        return;
       }
-    } catch (_) {}
+      await AppDependencies.instance.updateRelationshipUseCase(
+        id: id,
+        relationType: selected,
+        reverseRelationType: RelationDirectionHelper.resolveReverseRelation(
+          selected,
+        ),
+      );
+      if (mounted) {
+        setState(() => _relationship = selected);
+        _showMessage('Đã cập nhật mối quan hệ.');
+      }
+    } catch (_) {
+      _showMessage('Chưa lưu được mối quan hệ. Vui lòng thử lại.');
+    }
   }
 
   Future<void> _handleDeleteMember() async {
@@ -121,15 +166,22 @@ class _MemberDetailScaffoldState extends State<_MemberDetailScaffold> {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Xóa thành viên', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: Text('Bạn có chắc muốn xóa thành viên "${widget.args.name}" khỏi gia đình không?'),
+        title: const Text(
+          'Xóa thành viên',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          'Bạn có chắc muốn xóa thành viên "${_args.name}" khỏi gia đình không?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, false),
             child: const Text('Hủy', style: TextStyle(color: Color(0xFF64748B))),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFEF4444)),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+            ),
             onPressed: () => Navigator.pop(dialogCtx, true),
             child: const Text('Xóa'),
           ),
@@ -140,43 +192,45 @@ class _MemberDetailScaffoldState extends State<_MemberDetailScaffold> {
     if (confirmed != true || !mounted) return;
 
     try {
-      final relationships = await AppDependencies.instance.getRelationshipsUseCase();
-      final match = relationships.where((r) {
-        final u = r.relationUser;
-        return (u?.name != null && u!.name == widget.args.name) ||
-               (u?.phone != null && u!.phone == widget.args.phoneNumber);
-      }).firstOrNull;
-
-      if (match != null) {
-        await AppDependencies.instance.deleteRelationshipUseCase(match.id);
+      final id = await _relationshipId();
+      if (id == null) {
+        _showMessage('Không tìm thấy thành viên này trong gia đình.');
+        return;
       }
-
+      await AppDependencies.instance.deleteRelationshipUseCase(id);
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Đã xóa thành viên "${widget.args.name}" khỏi gia đình'),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      );
-      Navigator.maybePop(context, true);
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Không thể xóa thành viên: $e'),
-          backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      _showMessage('Đã xóa thành viên "${_args.name}" khỏi gia đình.');
+      Navigator.pop(context, true);
+    } catch (_) {
+      _showMessage('Chưa xóa được thành viên. Vui lòng thử lại.');
     }
   }
 
+  void _openMap() => openMemberOnMap(context, _args.memberId);
+
+  void _openCall() => showRoleCallOptionsSheet(
+    context,
+    target: CallTargetArgs(
+      name: _args.name,
+      avatarUrl: _args.avatarUrl,
+      role: _args.role,
+    ),
+  );
+
+  void _openChat() => Navigator.pushNamed(
+    context,
+    AppRoutes.chatConversation,
+    arguments: ChatThreadArgs.forMember(
+      id: _args.memberId,
+      name: _args.name,
+      avatarUrl: _args.avatarUrl,
+      role: _args.role,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final args = widget.args;
+    final args = _args;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF0F8F7),
@@ -184,100 +238,95 @@ class _MemberDetailScaffoldState extends State<_MemberDetailScaffold> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(6, 0, 6, 24),
-              child: Column(
-                children: [
-                  _TopBar(
-                    onBack: () => Navigator.maybePop(context),
-                    onEdit: _showRelationshipDialog,
+            child: Column(
+              children: [
+                AppBackHeaderBar(
+                  title: 'Chi tiết thành viên',
+                  trailing: AppHeaderAction(
+                    icon: Icons.edit_outlined,
+                    tooltip: 'Sửa mối quan hệ',
+                    onTap: _showRelationshipDialog,
                   ),
-                  const SizedBox(height: 10),
-                  _ProfileCard(
-                    args: args,
-                    onViewLocation: () => Navigator.maybePop(context),
-                    onCallTap: widget.onCallTap,
-                  ),
-                  const SizedBox(height: 30),
-                  _InfoSectionCard(
-                    icon: Icons.person_outline_rounded,
-                    title: 'Thông tin cá nhân',
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(6, 12, 6, 24),
                     child: Column(
                       children: [
-                        _DetailRow(label: 'Tên', value: args.name),
-                        _DetailRow(label: 'SĐT', value: args.phoneNumber),
-                        _DetailRow(
-                          label: 'Quan hệ',
-                          value: _relationship,
-                          hasDivider: false,
+                        _ProfileCard(
+                          args: args,
+                          onViewLocation: _openMap,
+                          onCallTap: _openCall,
+                          onChatTap: _openChat,
+                        ),
+                        const SizedBox(height: 30),
+                        _InfoSectionCard(
+                          icon: Icons.person_outline_rounded,
+                          title: 'Thông tin cá nhân',
+                          child: Column(
+                            children: [
+                              _DetailRow(label: 'Tên', value: args.name),
+                              _DetailRow(label: 'SĐT', value: args.phoneNumber.isEmpty ? 'Chưa cập nhật' : args.phoneNumber),
+                              _DetailRow(
+                                label: 'Quan hệ',
+                                value: _relationship.isEmpty ? '--' : _relationship,
+                                hasDivider: false,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 30),
+                        _InfoSectionCard(
+                          icon: Icons.shield_outlined,
+                          title: 'Chăm sóc',
+                          child: Column(
+                            children: [
+                              _LinkRow(
+                                icon: Icons.share_location_rounded,
+                                label: 'Vùng an toàn',
+                                onTap: () => Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.safeZone,
+                                ),
+                              ),
+                              _LinkRow(
+                                icon: Icons.alarm_rounded,
+                                label: 'Nhắc nhở',
+                                onTap: () => Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.reminderManagement,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 30),
+                        _LocationHistoryCard(
+                          args: args,
+                          onReviewTap: () => Navigator.pushNamed(
+                            context,
+                            AppRoutes.routePlayback,
+                            arguments: args,
+                          ),
+                          onLocateTap: _openMap,
+                        ),
+                        const SizedBox(height: 30),
+                        _InfoSectionCard(
+                          icon: Icons.smartphone_rounded,
+                          title: 'Thông tin thiết bị',
+                          child: _DeviceInfoContent(args: args),
+                        ),
+                        const SizedBox(height: 30),
+                        _DeleteButton(
+                          onTap: _handleDeleteMember,
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 30),
-                  _LocationHistoryCard(
-                    args: args,
-                    onReviewTap: () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.routePlayback,
-                      arguments: args,
-                    ),
-                    onLocateTap: () => Navigator.maybePop(context),
-                  ),
-                  const SizedBox(height: 30),
-                  _InfoSectionCard(
-                    icon: Icons.smartphone_rounded,
-                    title: 'Thông tin thiết bị',
-                    child: _DeviceInfoContent(args: args),
-                  ),
-                  const SizedBox(height: 30),
-                  _DeleteButton(
-                    onTap: _handleDeleteMember,
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onBack, required this.onEdit});
-
-  final VoidCallback onBack;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 56,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: [
-            AppBackButton(onPressed: onBack),
-            const Spacer(),
-            InkWell(
-              onTap: onEdit,
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  color: AppColors.primary,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.edit_outlined,
-                  size: 20,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -289,11 +338,13 @@ class _ProfileCard extends StatelessWidget {
     required this.args,
     required this.onViewLocation,
     required this.onCallTap,
+    required this.onChatTap,
   });
 
   final MemberTrackingArgs args;
   final VoidCallback onViewLocation;
   final VoidCallback onCallTap;
+  final VoidCallback onChatTap;
 
   @override
   Widget build(BuildContext context) {
@@ -451,7 +502,10 @@ class _ProfileCard extends StatelessWidget {
               const SizedBox(width: 16),
               _RoundActionButton(icon: Icons.call_outlined, onTap: onCallTap),
               const SizedBox(width: 16),
-              const _RoundActionButton(icon: Icons.chat_bubble_outline_rounded),
+              _RoundActionButton(
+                icon: Icons.chat_bubble_outline_rounded,
+                onTap: onChatTap,
+              ),
             ],
           ),
         ],
@@ -525,6 +579,41 @@ class _InfoSectionCard extends StatelessWidget {
           const SizedBox(height: 16),
           child,
         ],
+      ),
+    );
+  }
+}
+
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: AppColors.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: GoogleFonts.beVietnamPro(
+                  color: const Color(0xFF191C1E),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+          ],
+        ),
       ),
     );
   }
@@ -645,126 +734,7 @@ class _LocationHistoryCard extends StatelessWidget {
             child: SizedBox(
               height: 300,
               width: double.infinity,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: AbsorbPointer(
-                      child: FlutterMap(
-                        options: MapOptions(
-                          initialCenter: args.mapCenter,
-                          initialZoom: 15.5,
-                          interactionOptions: const InteractionOptions(
-                            flags: InteractiveFlag.none,
-                          ),
-                        ),
-                        children: [
-                          TileLayer(
-                            urlTemplate:
-                                'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                            userAgentPackageName: 'com.familyguard.app',
-                          ),
-                          PolylineLayer(
-                            polylines: [
-                              Polyline(
-                                points: args.routeHistory,
-                                color: const Color(0xFF26C6C9),
-                                strokeWidth: 5,
-                                borderColor: Colors.white,
-                                borderStrokeWidth: 1.5,
-                              ),
-                            ],
-                          ),
-                          MarkerLayer(
-                            markers: [
-                              Marker(
-                                point: args.routeHistory.last,
-                                width: 28,
-                                height: 28,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: const Color(0xFF14B8C0),
-                                      width: 5,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: const Color(0x0D006A6A),
-                        borderRadius: BorderRadius.circular(32),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 16,
-                    top: 16,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 17,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        borderRadius: BorderRadius.circular(999),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x0D000000),
-                            blurRadius: 4,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        args.timeLabel,
-                        style: GoogleFonts.beVietnamPro(
-                          color: const Color(0xFF006A6A),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          height: 1.43,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 24,
-                    bottom: 24,
-                    child: InkWell(
-                      onTap: onLocateTap,
-                      borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF006A6A),
-                          shape: BoxShape.circle,
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x1A000000),
-                              blurRadius: 15,
-                              offset: Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.my_location_rounded,
-                          color: Colors.white,
-                          size: 22,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              child: MemberRouteMap(args: args, onLocateTap: onLocateTap),
             ),
           ),
         ],
@@ -787,8 +757,8 @@ class _DeviceInfoContent extends StatelessWidget {
             Expanded(
               child: _MetricTile(
                 label: 'PIN',
-                value: '${args.battery}%',
-                icon: Icons.battery_charging_full_rounded,
+                value: args.batteryLabel,
+                icon: Icons.battery_std_rounded,
               ),
             ),
             const SizedBox(width: 16),
@@ -808,8 +778,8 @@ class _DeviceInfoContent extends StatelessWidget {
             children: [
               Expanded(
                 child: _DeviceLabelValue(
-                  label: 'Thiết bị',
-                  value: args.deviceName,
+                  label: 'Độ chính xác GPS',
+                  value: args.accuracyLabel,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   textAlign: TextAlign.left,
                 ),
@@ -868,7 +838,10 @@ class _MetricTile extends StatelessWidget {
               Icon(icon, color: const Color(0xFF006A6A), size: 18),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
                   value,
                   style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF191C1E),
@@ -876,7 +849,7 @@ class _MetricTile extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     height: 1.56,
                   ),
-                  overflow: TextOverflow.ellipsis,
+                ),
                 ),
               ),
             ],
@@ -980,7 +953,7 @@ class _RelationshipEditDialogState extends State<_RelationshipEditDialog> {
             Text(
               'Xác nhận',
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.beVietnamPro(
                 color: const Color(0xFF0F172A),
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -992,7 +965,7 @@ class _RelationshipEditDialogState extends State<_RelationshipEditDialog> {
               alignment: Alignment.centerLeft,
               child: Text(
                 'Quan hệ với bạn là:',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFF64748B),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -1014,7 +987,7 @@ class _RelationshipEditDialogState extends State<_RelationshipEditDialog> {
             Text(
               'Xác nhận thành viên trong gia đình của bạn',
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.beVietnamPro(
                 color: const Color(0xFF64748B),
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
@@ -1040,7 +1013,7 @@ class _RelationshipEditDialogState extends State<_RelationshipEditDialog> {
                 ),
                 child: Text(
                   'Xác nhận',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     height: 24 / 16,
@@ -1063,7 +1036,7 @@ class _RelationshipEditDialogState extends State<_RelationshipEditDialog> {
                 ),
                 child: Text(
                   'Hủy',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     height: 24 / 16,

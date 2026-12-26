@@ -307,37 +307,17 @@ class KidDetailScaffold extends StatelessWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
-            child: SingleChildScrollView(
-              padding: padding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _KidDetailHeader(title: title),
-                  const SizedBox(height: 14),
-                  child,
-                ],
-              ),
+            child: Column(
+              children: [
+                AppBackHeaderBar(title: title),
+                Expanded(
+                  child: SingleChildScrollView(padding: padding, child: child),
+                ),
+              ],
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _KidDetailHeader extends StatelessWidget {
-  const _KidDetailHeader({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppBackHeaderBar(
-      title: title,
-      onBack: () => Navigator.maybePop(context),
-      padding: EdgeInsets.zero,
-      trailing: const SizedBox(width: 24),
-      trailingAreaWidth: 24,
     );
   }
 }
@@ -1053,7 +1033,7 @@ class KidHubSwitch extends StatelessWidget {
         height: 28,
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: value ? const Color(0xFF01ADB2) : const Color(0xFFDEE4E3),
+          color: value ? const Color(0xFF00ACB2) : const Color(0xFFDEE4E3),
           borderRadius: BorderRadius.circular(999),
         ),
         child: Align(

@@ -73,7 +73,7 @@ class _NotificationHeader extends StatelessWidget {
         children: [
           Text(
             'Thông báo',
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF0F172A),
               fontSize: 30,
               fontWeight: FontWeight.w700,
@@ -210,7 +210,7 @@ class _CameraFallDetailCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           'PHÁT HIỆN TÉ NGÃ',
-                          style: GoogleFonts.plusJakartaSans(
+                          style: GoogleFonts.beVietnamPro(
                             color: Colors.white,
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
@@ -232,7 +232,7 @@ class _CameraFallDetailCard extends StatelessWidget {
                 Text(
                   '10:32 AM',
                   style: GoogleFonts.beVietnamPro(
-                    color: const Color(0xFF00ACB1),
+                    color: const Color(0xFF00ACB2),
                     fontSize: 18,
                     fontWeight: FontWeight.w400,
                     height: 28 / 18,
@@ -241,7 +241,7 @@ class _CameraFallDetailCard extends StatelessWidget {
                 Text(
                   '11/04/2026',
                   style: GoogleFonts.beVietnamPro(
-                    color: const Color(0xFF00ACB1),
+                    color: const Color(0xFF00ACB2),
                     fontSize: 18,
                     fontWeight: FontWeight.w400,
                     height: 28 / 18,

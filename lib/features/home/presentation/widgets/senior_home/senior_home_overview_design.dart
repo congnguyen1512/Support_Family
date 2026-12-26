@@ -52,7 +52,7 @@ class SeniorHomeOverviewDesign extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   'H',
-                  style: GoogleFonts.lexend(
+                  style: GoogleFonts.beVietnamPro(
                     color: SeniorHomePalette.primaryDark,
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
@@ -66,7 +66,7 @@ class SeniorHomeOverviewDesign extends StatelessWidget {
                   children: [
                     Text(
                       profile.nickname,
-                      style: GoogleFonts.lexend(
+                      style: GoogleFonts.beVietnamPro(
                         color: SeniorHomePalette.primaryDark,
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
@@ -187,7 +187,7 @@ class SeniorHomeOverviewDesign extends StatelessWidget {
                   icon: const Icon(Icons.map_rounded),
                   label: Text(
                     'Xem b\u1EA3n \u0111\u1ED3',
-                    style: GoogleFonts.lexend(fontWeight: FontWeight.w700),
+                    style: GoogleFonts.beVietnamPro(fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -207,7 +207,7 @@ class SeniorHomeOverviewDesign extends StatelessWidget {
                   icon: const Icon(Icons.sos_rounded),
                   label: Text(
                     'SOS kh\u1EA9n',
-                    style: GoogleFonts.lexend(fontWeight: FontWeight.w700),
+                    style: GoogleFonts.beVietnamPro(fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -272,7 +272,7 @@ class _HeroMetric extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             value,
-            style: GoogleFonts.lexend(
+            style: GoogleFonts.beVietnamPro(
               color: Colors.white,
               fontSize: 15,
               fontWeight: FontWeight.w700,

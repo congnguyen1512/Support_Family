@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:family_guard/core/network/api_constants.dart';
+import 'package:family_guard/core/services/battery_service.dart';
+import 'package:family_guard/core/storage/user_preferences.dart';
 import 'package:family_guard/features/location_tracking/domain/entities/user_location.dart';
 import 'package:family_guard/features/location_tracking/domain/usecases/update_my_location_usecase.dart';
 import 'package:flutter/foundation.dart';
@@ -81,6 +83,7 @@ class LocationTrackingService extends ChangeNotifier {
         ' city=${resolvedAddress?.city ?? 'null'}'
         ' country=${resolvedAddress?.country ?? 'null'}',
       );
+      await UserPreferences.instance.load();
       final location = await _updateMyLocationUseCase(
         latitude: position.latitude,
         longitude: position.longitude,
@@ -93,6 +96,11 @@ class LocationTrackingService extends ChangeNotifier {
         city: resolvedAddress?.city,
         country: resolvedAddress?.country,
         placeName: resolvedAddress?.placeName,
+        batteryLevel: await BatteryService.level(),
+        saveHistory: UserPreferences.instance.flag(
+          PrefKeys.routeHistory,
+          fallback: true,
+        ),
         timestamp: position.timestamp.toIso8601String(),
       );
       _debugLog(

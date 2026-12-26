@@ -12,6 +12,7 @@ import 'package:family_guard/core/theme/app_theme.dart';
 import 'package:family_guard/features/home/presentation/widgets/senior_home/senior_sos_sheet.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -56,18 +57,7 @@ class _MyAppState extends State<MyApp> {
   }
 
   Future<void> _restoreFallMonitoringIfNeeded() async {
-    final session = await AppDependencies.instance.getSavedSessionUseCase();
-    if (!mounted) {
-      return;
-    }
-
-    if (session?.homeType == 'elderly') {
-      if (!FallDetectionService.instance.isRunning) {
-        FallDetectionService.instance.startMonitoring();
-      }
-    } else {
-      await FallDetectionService.instance.stopMonitoring();
-    }
+    await FallDetectionService.instance.applyPreference();
   }
 
   Future<void> _openNotificationsFromPush() async {
@@ -142,6 +132,10 @@ class _MyAppState extends State<MyApp> {
       navigatorKey: _navigatorKey,
       scaffoldMessengerKey: _scaffoldMessengerKey,
       theme: AppTheme.light(),
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppTheme.systemUi,
+        child: child!,
+      ),
       initialRoute: AppRoutes.splash,
       routes: AppRouter.routes,
       navigatorObservers: [appRouteObserver],

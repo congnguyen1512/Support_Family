@@ -22,7 +22,7 @@ class SocialLoginButton extends StatelessWidget {
         icon: Icon(icon, size: 20),
         label: Text(
           label,
-          style: GoogleFonts.publicSans(
+          style: GoogleFonts.beVietnamPro(
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),

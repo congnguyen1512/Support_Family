@@ -1,47 +1,65 @@
 import 'package:family_guard/core/constants/app_routes.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
+import 'package:family_guard/features/camera/data/saved_camera.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-const _kCameraPreviewImage = 'assets/images/image_family.png';
-
-class CameraAddConnectScreen extends StatelessWidget {
+class CameraAddConnectScreen extends StatefulWidget {
   const CameraAddConnectScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return _CameraFlowScaffold(
-      title: 'Thêm camera',
-      stepIndicator: const _CameraStepIndicator(
-        activeStep: 1,
-        completedStep: 0,
-      ),
-      body: Column(
-        children: [
-          Text(
-            'Nhập thông tin để đồng bộ hóa camera của bạn',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.beVietnamPro(
-              color: const Color(0xFF3C4949),
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              height: 22.75 / 14,
-            ),
-          ),
-          const SizedBox(height: 18),
-          _RtspCard(
-            buttonLabel: 'Kiểm tra kết nối',
-            onPressed: () =>
-                Navigator.pushNamed(context, AppRoutes.cameraAddConnectPreview),
-          ),
-        ],
-      ),
-    );
-  }
+  State<CameraAddConnectScreen> createState() => _CameraAddConnectScreenState();
 }
 
-class CameraAddConnectPreviewScreen extends StatelessWidget {
-  const CameraAddConnectPreviewScreen({super.key});
+class _CameraAddConnectScreenState extends State<CameraAddConnectScreen> {
+  final _url = TextEditingController();
+  bool _isChecking = false;
+  String? _message;
+  bool _canSkipCheck = false;
+
+  @override
+  void dispose() {
+    _url.dispose();
+    super.dispose();
+  }
+
+  void _openSetup() {
+    Navigator.pushNamed(
+      context,
+      AppRoutes.cameraAddSetup,
+      arguments: _url.text.trim(),
+    );
+  }
+
+  Future<void> _check() async {
+    final url = _url.text.trim();
+    if (!SavedCamera.isValidUrl(url)) {
+      setState(() {
+        _message = 'Đường dẫn phải có dạng rtsp://địa-chỉ-camera/...';
+        _canSkipCheck = false;
+      });
+      return;
+    }
+    setState(() {
+      _isChecking = true;
+      _message = null;
+    });
+    final reachable = await SavedCamera.isReachable(url);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _isChecking = false;
+      _canSkipCheck = !reachable;
+      _message = reachable
+          ? null
+          : 'Camera không trả lời. Hãy kiểm tra địa chỉ, và nối điện thoại '
+                'cùng Wi-Fi với camera.';
+    });
+    if (reachable) {
+      _openSetup();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +72,7 @@ class CameraAddConnectPreviewScreen extends StatelessWidget {
       body: Column(
         children: [
           Text(
-            'Nhập thông tin để đồng bộ hóa camera của bạn',
+            'Nhập địa chỉ camera trong nhà bạn',
             textAlign: TextAlign.center,
             style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF3C4949),
@@ -65,12 +83,16 @@ class CameraAddConnectPreviewScreen extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           _RtspCard(
-            buttonLabel: 'Tiếp theo',
-            onPressed: () =>
-                Navigator.pushNamed(context, AppRoutes.cameraAddSetup),
+            controller: _url,
+            message: _message,
+            buttonLabel: _isChecking ? 'Đang kiểm tra...' : 'Kiểm tra kết nối',
+            onPressed: _isChecking ? null : _check,
           ),
-          const SizedBox(height: 24),
-          const _CameraPreviewCard(),
+          if (_canSkipCheck)
+            TextButton(
+              onPressed: _openSetup,
+              child: const Text('Vẫn lưu camera này'),
+            ),
         ],
       ),
     );
@@ -78,14 +100,54 @@ class CameraAddConnectPreviewScreen extends StatelessWidget {
 }
 
 class CameraAddSetupScreen extends StatefulWidget {
-  const CameraAddSetupScreen({super.key});
+  const CameraAddSetupScreen({super.key, required this.url});
+
+  final String url;
 
   @override
   State<CameraAddSetupScreen> createState() => _CameraAddSetupScreenState();
 }
 
 class _CameraAddSetupScreenState extends State<CameraAddSetupScreen> {
-  bool _isDetectionEnabled = false;
+  final _name = TextEditingController();
+  bool _isSaving = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _isSaving = true);
+    final name = _name.text.trim();
+    final cameras = await CameraStore.load();
+    final saved = await CameraStore.save([
+      ...cameras,
+      SavedCamera(
+        name: name.isEmpty ? 'Camera ${cameras.length + 1}' : name,
+        url: widget.url,
+      ),
+    ]);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _isSaving = false);
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Chưa lưu được. Vui lòng thử lại.')),
+      );
+      return;
+    }
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      AppRoutes.cameraList,
+      (route) =>
+          route.settings.name == AppRoutes.home ||
+          route.settings.name == AppRoutes.seniorHome,
+      arguments: const {'showSuccessPopup': true},
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,222 +157,34 @@ class _CameraAddSetupScreenState extends State<CameraAddSetupScreen> {
         activeStep: 2,
         completedStep: 1,
       ),
-      body: Column(
-        children: [
-          const _CameraPreviewCard(),
-          const SizedBox(height: 18),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(32),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0A000000),
-                  blurRadius: 4,
-                  offset: Offset(0, 1),
-                ),
-              ],
+      body: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(32),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Đặt tên cho camera',
+              style: GoogleFonts.beVietnamPro(
+                color: const Color(0xFF334155),
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Đặt tên cho camera',
-                  style: GoogleFonts.beVietnamPro(
-                    color: const Color(0xFF334155),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    height: 20 / 14,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: TextField(
-                    style: GoogleFonts.manrope(
-                      color: const Color(0xFF161D1D),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Nhập tên',
-                      hintStyle: GoogleFonts.manrope(
-                        color: const Color(0xFF6C7A7A),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 16,
-                      ),
-                      border: InputBorder.none,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF93F0E7),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(
-                        Icons.emergency_rounded,
-                        size: 22,
-                        color: Color(0xFF0A6F74),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Text(
-                        'Nhận diện té ngã',
-                        style: GoogleFonts.beVietnamPro(
-                          color: const Color(0xFF161D1D),
-                          fontSize: 33 / 1.85,
-                          fontWeight: FontWeight.w700,
-                          height: 22.5 / 18,
-                        ),
-                      ),
-                    ),
-                    const Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 22,
-                      color: Color(0xFF00ACB1),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Sử dụng AI để phát hiện sự cố khẩn cấp.\nHệ thống sẽ tự động gửi cảnh báo nếu phát hiện người thân bị ngã.',
-                  style: GoogleFonts.beVietnamPro(
-                    color: const Color(0xFF3C4949),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                    height: 22.75 / 14,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                const Divider(color: Color(0x33BBC9C9), height: 1),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Kích hoạt nhận diện',
-                        style: GoogleFonts.beVietnamPro(
-                          color: const Color(0xFF161D1D),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          height: 20 / 14,
-                        ),
-                      ),
-                    ),
-                    _DetectionToggle(
-                      value: _isDetectionEnabled,
-                      onChanged: (value) {
-                        setState(() {
-                          _isDetectionEnabled = value;
-                        });
-                      },
-                    ),
-                  ],
-                ),
-              ],
+            const SizedBox(height: 12),
+            _RoundedField(controller: _name, hintText: 'Ví dụ: Phòng khách'),
+            const SizedBox(height: 22),
+            _PrimaryCta(
+              label: _isSaving ? 'Đang lưu...' : 'Lưu camera',
+              onPressed: _isSaving ? null : _save,
             ),
-          ),
-          const SizedBox(height: 22),
-          _PrimaryCta(
-            label: 'Tiếp theo',
-            onPressed: () =>
-                Navigator.pushNamed(context, AppRoutes.cameraAddComplete),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class CameraAddCompleteScreen extends StatelessWidget {
-  const CameraAddCompleteScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return _CameraFlowScaffold(
-      title: 'Thêm camera',
-      stepIndicator: const _CameraStepIndicator(
-        activeStep: 3,
-        completedStep: 2,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.only(top: 98),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(32),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(32),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0F161D1D),
-                blurRadius: 24,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Tất cả đã xong',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.beVietnamPro(
-                  color: const Color(0xFF00ACB1),
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  height: 32 / 24,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Bạn sẽ nhận được thông báo khi\nnhận diện được té ngã',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.beVietnamPro(
-                  color: const Color(0xFF3C4949),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w400,
-                  height: 26 / 16,
-                ),
-              ),
-              const SizedBox(height: 24),
-              _PrimaryCta(
-                label: 'Tiếp theo',
-                onPressed: () => _finish(context),
-              ),
-            ],
-          ),
+          ],
         ),
       ),
-    );
-  }
-
-  void _finish(BuildContext context) {
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      AppRoutes.cameraList,
-      (route) =>
-          route.settings.name == AppRoutes.home ||
-          route.settings.name == AppRoutes.seniorHome,
-      arguments: const {'hasCamera': true, 'showSuccessPopup': true},
     );
   }
 }
@@ -339,7 +213,7 @@ class _CameraFlowScaffold extends StatelessWidget {
                 const Positioned(top: 56, right: -102, child: _BlurOrb()),
                 Column(
                   children: [
-                    _FlowTopAppBar(title: title),
+                    AppBackHeaderBar(title: title),
                     Expanded(
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(30, 18, 30, 28),
@@ -363,47 +237,6 @@ class _CameraFlowScaffold extends StatelessWidget {
   }
 }
 
-class _FlowTopAppBar extends StatelessWidget {
-  const _FlowTopAppBar({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      decoration: const BoxDecoration(
-        color: Color(0xB3F8FAFC),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x80E2E8F0),
-            blurRadius: 2,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          AppBackButton(
-            onPressed: () => Navigator.maybePop(context),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            title,
-            style: GoogleFonts.beVietnamPro(
-              color: const Color(0xFF0D9488),
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              height: 28 / 18,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CameraStepIndicator extends StatelessWidget {
   const _CameraStepIndicator({
     required this.activeStep,
@@ -416,6 +249,7 @@ class _CameraStepIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _StepItem(
           index: 1,
@@ -427,13 +261,6 @@ class _CameraStepIndicator extends StatelessWidget {
         _StepItem(
           index: 2,
           label: 'THIẾT LẬP',
-          activeStep: activeStep,
-          completedStep: completedStep,
-        ),
-        _StepLine(done: completedStep >= 2),
-        _StepItem(
-          index: 3,
-          label: 'HOÀN TẤT',
           activeStep: activeStep,
           completedStep: completedStep,
         ),
@@ -451,10 +278,10 @@ class _StepLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        margin: const EdgeInsets.only(bottom: 23),
+        margin: const EdgeInsets.only(top: 15),
         height: 2,
         decoration: BoxDecoration(
-          color: done ? const Color(0xFF00ACB1) : const Color(0xFFDDE4E4),
+          color: done ? const Color(0xFF00ACB2) : const Color(0xFFDDE4E4),
           borderRadius: BorderRadius.circular(999),
         ),
       ),
@@ -481,7 +308,7 @@ class _StepItem extends StatelessWidget {
     final isActive = index == activeStep;
 
     return SizedBox(
-      width: 45,
+      width: 64,
       child: Column(
         children: [
           Container(
@@ -489,7 +316,7 @@ class _StepItem extends StatelessWidget {
             height: 32,
             decoration: BoxDecoration(
               color: isCompleted
-                  ? const Color(0xFF00ACB1)
+                  ? const Color(0xFF00ACB2)
                   : const Color(0xFFDDE4E4),
               shape: BoxShape.circle,
             ),
@@ -498,7 +325,7 @@ class _StepItem extends StatelessWidget {
                   ? const Icon(Icons.check, size: 14, color: Colors.white)
                   : Text(
                       '$index',
-                      style: GoogleFonts.manrope(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF3C4949),
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -512,7 +339,7 @@ class _StepItem extends StatelessWidget {
             textAlign: TextAlign.center,
             style: GoogleFonts.beVietnamPro(
               color: (isCompleted || isActive)
-                  ? const Color(0xFF00ACB1)
+                  ? const Color(0xFF00ACB2)
                   : const Color(0xFF3C4949),
               fontSize: 10,
               fontWeight: FontWeight.w700,
@@ -527,10 +354,17 @@ class _StepItem extends StatelessWidget {
 }
 
 class _RtspCard extends StatelessWidget {
-  const _RtspCard({required this.buttonLabel, required this.onPressed});
+  const _RtspCard({
+    required this.controller,
+    required this.buttonLabel,
+    required this.onPressed,
+    this.message,
+  });
 
+  final TextEditingController controller;
   final String buttonLabel;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
@@ -555,7 +389,7 @@ class _RtspCard extends StatelessWidget {
             '! Chắc chắn rằng camera của bạn có hỗ trợ RTSP và đã bật nó',
             textAlign: TextAlign.center,
             style: GoogleFonts.beVietnamPro(
-              color: const Color(0xFF00ACB1),
+              color: const Color(0xFF00ACB2),
               fontSize: 14,
               fontWeight: FontWeight.w700,
               height: 20 / 14,
@@ -572,34 +406,22 @@ class _RtspCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Container(
-            height: 56,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: TextField(
-              style: GoogleFonts.manrope(
-                color: const Color(0xFF161D1D),
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-              decoration: InputDecoration(
-                hintText: 'Dạng rtsp://admin:password@ip:port/stream',
-                hintStyle: GoogleFonts.manrope(
-                  color: const Color(0xFF6C7A7A),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 16,
-                ),
-                border: InputBorder.none,
-              ),
-            ),
+          _RoundedField(
+            controller: controller,
+            hintText: 'Dạng rtsp://admin:password@ip:port/stream',
+            keyboardType: TextInputType.url,
           ),
+          if (message != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              message!,
+              style: GoogleFonts.beVietnamPro(
+                color: const Color(0xFFB91C1C),
+                fontSize: 13,
+                height: 1.5,
+              ),
+            ),
+          ],
           const SizedBox(height: 22),
           _PrimaryCta(label: buttonLabel, onPressed: onPressed),
         ],
@@ -608,130 +430,44 @@ class _RtspCard extends StatelessWidget {
   }
 }
 
-class _CameraPreviewCard extends StatelessWidget {
-  const _CameraPreviewCard();
+class _RoundedField extends StatelessWidget {
+  const _RoundedField({
+    required this.controller,
+    required this.hintText,
+    this.keyboardType,
+  });
+
+  final TextEditingController controller;
+  final String hintText;
+  final TextInputType? keyboardType;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(32),
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(_kCameraPreviewImage, fit: BoxFit.cover),
-            Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0x00000000),
-                    Color(0x00000000),
-                    Color(0x99000000),
-                  ],
-                  stops: [0.0, 0.55, 1.0],
-                ),
-              ),
-            ),
-            Positioned(
-              top: 16,
-              left: 16,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xB3FFFFFF),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFBA1A1A),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'TRỰC TIẾP',
-                      style: GoogleFonts.beVietnamPro(
-                        color: const Color(0xFF161D1D),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.25,
-                        height: 15 / 10,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              right: 16,
-              bottom: 16,
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: const Color(0xB3FFFFFF),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Icon(
-                  Icons.fullscreen,
-                  color: Color(0xFF3C4949),
-                  size: 20,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(20),
+      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
     );
-  }
-}
-
-class _DetectionToggle extends StatelessWidget {
-  const _DetectionToggle({required this.value, required this.onChanged});
-
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => onChanged(!value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        width: 48,
-        height: 24,
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          color: value ? const Color(0xFF00ACB1) : const Color(0xFFE3E9E9),
-          borderRadius: BorderRadius.circular(999),
+    return TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      autocorrect: false,
+      style: GoogleFonts.beVietnamPro(
+        color: const Color(0xFF161D1D),
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+      ),
+      decoration: InputDecoration(
+        hintText: hintText,
+        hintStyle: GoogleFonts.beVietnamPro(
+          color: const Color(0xFF6C7A7A),
+          fontSize: 12,
         ),
-        child: Align(
-          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-          child: Container(
-            width: 20,
-            height: 20,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: value
-                    ? const Color(0xFFFFFFFF)
-                    : const Color(0xFFD1D5DB),
-              ),
-            ),
-          ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 18,
         ),
+        border: border,
+        enabledBorder: border,
       ),
     );
   }
@@ -741,7 +477,7 @@ class _PrimaryCta extends StatelessWidget {
   const _PrimaryCta({required this.label, required this.onPressed});
 
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -750,7 +486,7 @@ class _PrimaryCta extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF00ACB1),
+          backgroundColor: const Color(0xFF00ACB2),
           foregroundColor: Colors.white,
           elevation: 0,
           minimumSize: const Size.fromHeight(48),

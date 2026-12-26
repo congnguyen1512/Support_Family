@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class SignupStepScaffold extends StatelessWidget {
@@ -22,10 +22,10 @@ class SignupStepScaffold extends StatelessWidget {
   final VoidCallback? onPrimaryPressed;
   final bool isLoading;
 
-  static const _bg = Color(0xFFEFF3F4);
+  static const _bg = Color(0xFFF0F8F7);
   static const _titleColor = Color(0xFF0F172A);
   static const _subColor = Color(0xFF475569);
-  static const _accent = Color(0xFF07A9B0);
+  static const _accent = Color(0xFF00ACB2);
 
   @override
   Widget build(BuildContext context) {
@@ -34,18 +34,17 @@ class SignupStepScaffold extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
+            const AppBackHeaderBar(title: 'Đăng ký'),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _TopBar(onBack: () => Navigator.maybePop(context)),
-                    const SizedBox(height: 26),
                     Center(
                       child: Text(
                         title,
-                        style: GoogleFonts.publicSans(
+                        style: GoogleFonts.beVietnamPro(
                           color: _titleColor,
                           fontSize: 48 / 2,
                           fontWeight: FontWeight.w700,
@@ -60,9 +59,9 @@ class SignupStepScaffold extends StatelessWidget {
                         child: Text(
                           subtitle,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.publicSans(
+                          style: GoogleFonts.beVietnamPro(
                             color: _subColor,
-                            fontSize: 17 / 2,
+                            fontSize: 14,
                             fontWeight: FontWeight.w400,
                             height: 1.45,
                           ),
@@ -81,7 +80,7 @@ class SignupStepScaffold extends StatelessWidget {
             ),
             Container(
               decoration: const BoxDecoration(
-                color: Color(0xFFEFF3F4),
+                color: Color(0xFFF0F8F7),
                 border: Border(top: BorderSide(color: Color(0xFFD6E7EA))),
               ),
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
@@ -108,7 +107,7 @@ class SignupStepScaffold extends StatelessWidget {
                         )
                       : Text(
                           buttonText,
-                          style: GoogleFonts.publicSans(
+                          style: GoogleFonts.beVietnamPro(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
@@ -119,36 +118,6 @@ class SignupStepScaffold extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onBack});
-
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: AppBackButton(
-            onPressed: onBack,
-          ),
-        ),
-        Text(
-          'Đăng ký',
-          style: GoogleFonts.publicSans(
-            color: const Color(0xFF0D8E96),
-            fontSize: 40 / 2,
-            fontWeight: FontWeight.w700,
-            height: 1.2,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -169,7 +138,7 @@ class _StepIndicator extends StatelessWidget {
           height: 9,
           margin: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
-            color: active ? const Color(0xFF07A9B0) : const Color(0xFFA8DEE3),
+            color: active ? const Color(0xFF00ACB2) : const Color(0xFFA8DEE3),
             shape: BoxShape.circle,
           ),
         );

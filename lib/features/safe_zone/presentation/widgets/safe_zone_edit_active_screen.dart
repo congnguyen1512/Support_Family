@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:family_guard/core/utils/responsive/responsive.dart';
@@ -54,16 +55,29 @@ class _SafeZoneEditActiveScreenState extends State<SafeZoneEditActiveScreen> {
   }
 
   void _showDeleteDialog(int index) {
+    // Giữ đúng vùng đã chọn: danh sách có thể đổi thứ tự khi hộp thoại đang mở.
+    final zone = _zones[index];
     AppDialog.show(
       context: context,
       type: AppDialogType.delete,
       title: 'Xóa vùng an toàn',
-      content: 'Bạn có chắc muốn xóa "${_zones[index].name}" không?',
+      content: 'Bạn có chắc muốn xóa "${zone.name}" không?',
       confirmText: 'Xóa',
       icon: Icons.delete_outline_rounded,
-      onConfirm: () {
-        SafeZoneProvider.read(context).removeZone(_zones[index].id);
-        Navigator.pop(context); // edit screen
+      onConfirm: () async {
+        final deleted = await SafeZoneProvider.read(
+          context,
+        ).removeZone(zone.id);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              deleted
+                  ? 'Đã xóa "${zone.name}"'
+                  : 'Chưa xóa được "${zone.name}". Vui lòng thử lại.',
+            ),
+          ),
+        );
       },
     );
   }
@@ -104,7 +118,7 @@ class _SafeZoneEditActiveScreenState extends State<SafeZoneEditActiveScreen> {
                             style: TextStyle(
                               color: const Color(0xFF0C1D1A),
                               fontSize: ResponsiveHelper.sp(context, 18),
-                              fontFamily: 'Lexend',
+                              fontFamily: 'BeVietnamPro',
                               fontWeight: FontWeight.w700,
                               height: 1.56,
                             ),
@@ -126,7 +140,7 @@ class _SafeZoneEditActiveScreenState extends State<SafeZoneEditActiveScreen> {
                                 style: TextStyle(
                                   color: const Color(0xFF00ACB2),
                                   fontSize: ResponsiveHelper.sp(context, 11),
-                                  fontFamily: 'Lexend',
+                                  fontFamily: 'BeVietnamPro',
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -236,7 +250,7 @@ class _SafeZoneEditActiveScreenState extends State<SafeZoneEditActiveScreen> {
                   style: TextStyle(
                     color: const Color(0xFF0C1D1A),
                     fontSize: ResponsiveHelper.sp(context, 20),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w700,
                     height: 1.40,
                   ),
@@ -255,7 +269,7 @@ class _SafeZoneEditActiveScreenState extends State<SafeZoneEditActiveScreen> {
                         style: TextStyle(
                           color: const Color(0xFF45A191),
                           fontSize: ResponsiveHelper.sp(context, 14),
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontWeight: FontWeight.w500,
                           height: 1.43,
                         ),
@@ -272,7 +286,7 @@ class _SafeZoneEditActiveScreenState extends State<SafeZoneEditActiveScreen> {
           const SizedBox(width: 12),
 
           GestureDetector(
-            onTap: () => Navigator.of(context).pushNamed(AppRoutes.safeZoneConfig),
+            onTap: () => Navigator.of(context).pushNamed(AppRoutes.safeZoneAlertSettings),
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: const BoxDecoration(
@@ -326,7 +340,7 @@ class _SafeZoneEditActiveScreenState extends State<SafeZoneEditActiveScreen> {
                         style: TextStyle(
                           color: const Color(0xFF0C1D1A),
                           fontSize: ResponsiveHelper.sp(context, 16),
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontWeight: FontWeight.w700,
                           height: 1.50,
                         ),
@@ -348,7 +362,7 @@ class _SafeZoneEditActiveScreenState extends State<SafeZoneEditActiveScreen> {
                         style: TextStyle(
                           color: const Color(0xFF00ACB2),
                           fontSize: ResponsiveHelper.sp(context, 10),
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontWeight: FontWeight.w700,
                           height: 1.50,
                         ),
@@ -362,7 +376,7 @@ class _SafeZoneEditActiveScreenState extends State<SafeZoneEditActiveScreen> {
                   style: TextStyle(
                     color: const Color(0xFF6B7280),
                     fontSize: ResponsiveHelper.sp(context, 14),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w400,
                     height: 1.43,
                   ),
@@ -441,10 +455,7 @@ class _SafeZoneEditActiveScreenState extends State<SafeZoneEditActiveScreen> {
             interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
           ),
           children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.example.figma_app',
-            ),
+            const AppMapLayer(),
             CircleLayer(
               circles: [
                 CircleMarker(
@@ -465,7 +476,7 @@ class _SafeZoneEditActiveScreenState extends State<SafeZoneEditActiveScreen> {
   // ── FAB ── fix BoxShadow thiếu `,` ────────────────────────────────
   Widget _buildFAB(BuildContext context) {
     return GestureDetector(
-      onTap: () => Navigator.of(context).pushNamed(AppRoutes.safeZoneConfig),
+      onTap: () => Navigator.of(context).pushNamed(AppRoutes.safeZoneAlertSettings),
       child: Container(
         width: 56,
         height: 56,
@@ -623,7 +634,7 @@ class _SwipeableCardState extends State<_SwipeableCard>
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: ResponsiveHelper.sp(context, 12),
-                                fontFamily: 'Lexend',
+                                fontFamily: 'BeVietnamPro',
                                 fontWeight: FontWeight.w700,
                                 height: 1.33,
                               ),
@@ -651,7 +662,7 @@ class _SwipeableCardState extends State<_SwipeableCard>
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: ResponsiveHelper.sp(context, 12),
-                                fontFamily: 'Lexend',
+                                fontFamily: 'BeVietnamPro',
                                 fontWeight: FontWeight.w700,
                                 height: 1.33,
                               ),

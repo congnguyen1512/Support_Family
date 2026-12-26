@@ -10,7 +10,7 @@ class SignupLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: GoogleFonts.publicSans(
+      style: GoogleFonts.beVietnamPro(
         color: const Color(0xFF0F172A),
         fontSize: 33 / 2,
         fontWeight: FontWeight.w700,
@@ -56,14 +56,14 @@ class SignupTextField extends StatelessWidget {
       validator: validator,
       onChanged: onChanged,
       autovalidateMode: autovalidateMode,
-      style: GoogleFonts.publicSans(
+      style: GoogleFonts.beVietnamPro(
         color: const Color(0xFF334155),
         fontSize: 16,
         fontWeight: FontWeight.w500,
       ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: GoogleFonts.publicSans(
+        hintStyle: GoogleFonts.beVietnamPro(
           color: const Color(0xFF94A3B8),
           fontSize: 16,
           fontWeight: FontWeight.w400,
@@ -71,7 +71,7 @@ class SignupTextField extends StatelessWidget {
         filled: true,
         fillColor: const Color(0xFFF8FBFC),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        errorStyle: GoogleFonts.publicSans(
+        errorStyle: GoogleFonts.beVietnamPro(
           color: const Color(0xFFFF2D2D),
           fontSize: 16,
           fontWeight: FontWeight.w500,
@@ -83,7 +83,7 @@ class SignupTextField extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFF07A9B0)),
+          borderSide: const BorderSide(color: Color(0xFF00ACB2)),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),

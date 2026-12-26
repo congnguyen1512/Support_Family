@@ -13,6 +13,9 @@ export const updateMyLocationSchema = z.object({
   country: z.string().nullable().optional(),
   place_name: z.string().nullable().optional(),
   timestamp: z.string().datetime().nullable().optional(),
+  /** false: chi cap nhat vi tri hien tai, khong ghi lich su di chuyen. */
+  save_history: z.boolean().optional(),
+  battery_level: z.number().int().min(0).max(100).nullable().optional(),
 });
 
 export type UpdateMyLocationInput = z.infer<typeof updateMyLocationSchema>;
@@ -30,6 +33,8 @@ export interface UserLocationRecord {
   city: string | null;
   country: string | null;
   place_name: string | null;
+  /** Chi co khi da chay BE/sql/add_battery_column.sql. */
+  battery_level?: number | null;
   updated_at: string;
   created_at: string;
   role?: string | null;

@@ -1,5 +1,5 @@
 import 'package:family_guard/core/di/app_dependencies.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/features/member_management/presentation/cubit/member_management_cubit.dart';
 import 'package:family_guard/features/member_management/presentation/models/member_management_demo_data.dart';
 import 'package:flutter/material.dart';
@@ -144,50 +144,56 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
       backgroundColor: const Color(0xFFF0F8F7),
       body: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 24),
-          child: Column(
-            children: [
-              _TopAppBar(title: title),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(31, 18, 31, 0),
+        child: Column(
+          children: [
+            AppBackHeaderBar(title: title),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 24),
                 child: Column(
                   children: [
-                    _SegmentedMode(tab: _tab, onTabChanged: _handleTabChanged),
-                    const SizedBox(height: 30),
-                    _SearchInput(
-                      hintText: hintText,
-                      focusNode: _inputFocusNode,
-                      controller: _controller,
-                      keyboardType: _isPhoneTab
-                          ? TextInputType.phone
-                          : TextInputType.emailAddress,
-                      onSubmit: _handlePrimaryAction,
-                    ),
-                    const SizedBox(height: 34),
-                    if (_isEditing)
-                      SizedBox(
-                        width: double.infinity,
-                        child: _PrimaryActionButton(
-                          label: 'Lưu thay đổi',
-                          onTap: _handlePrimaryAction,
-                        ),
-                      )
-                    else
-                      _SearchResultSection(
-                        query: _query,
-                        isPhoneTab: _isPhoneTab,
-                        isValidQuery: _isValidQuery,
-                        isSearching: _cubit.state.isSearching,
-                        members: _matchedMembers,
-                        addedMemberIds: _addedMemberIds,
-                        onAddMember: _handleAddMember,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(31, 18, 31, 0),
+                      child: Column(
+                        children: [
+                          _SegmentedMode(tab: _tab, onTabChanged: _handleTabChanged),
+                          const SizedBox(height: 30),
+                          _SearchInput(
+                            hintText: hintText,
+                            focusNode: _inputFocusNode,
+                            controller: _controller,
+                            keyboardType: _isPhoneTab
+                                ? TextInputType.phone
+                                : TextInputType.emailAddress,
+                            onSubmit: _handlePrimaryAction,
+                          ),
+                          const SizedBox(height: 34),
+                          if (_isEditing)
+                            SizedBox(
+                              width: double.infinity,
+                              child: _PrimaryActionButton(
+                                label: 'Lưu thay đổi',
+                                onTap: _handlePrimaryAction,
+                              ),
+                            )
+                          else
+                            _SearchResultSection(
+                              query: _query,
+                              isPhoneTab: _isPhoneTab,
+                              isValidQuery: _isValidQuery,
+                              isSearching: _cubit.state.isSearching,
+                              members: _matchedMembers,
+                              addedMemberIds: _addedMemberIds,
+                              onAddMember: _handleAddMember,
+                            ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -338,48 +344,6 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   }
 }
 
-class _TopAppBar extends StatelessWidget {
-  const _TopAppBar({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.fromLTRB(24, 0, 14, 0),
-      decoration: const BoxDecoration(
-        color: Color(0xB3F8FAFC),
-        border: Border(bottom: BorderSide(color: Color(0x80E2E8F0))),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x80E2E8F0),
-            blurRadius: 2,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          AppBackButton(
-            onPressed: () => Navigator.maybePop(context),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            title,
-            style: GoogleFonts.beVietnamPro(
-              color: const Color(0xFF0D9488),
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              height: 28 / 18,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _SegmentedMode extends StatelessWidget {
   const _SegmentedMode({required this.tab, required this.onTabChanged});
 
@@ -475,8 +439,9 @@ class _SearchInput extends StatelessWidget {
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: const Color(0xFFE3E9E9),
-        borderRadius: BorderRadius.circular(32),
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFDCE7E8)),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
@@ -700,7 +665,7 @@ class _PrimaryActionButton extends StatelessWidget {
         onPressed: onTap,
         style: ElevatedButton.styleFrom(
           elevation: 0,
-          backgroundColor: const Color(0xFF01ADB2),
+          backgroundColor: const Color(0xFF00ACB2),
           disabledBackgroundColor: const Color(0xFF9AC7C9),
           foregroundColor: Colors.white,
           shadowColor: const Color(0x4D01ADB2),
@@ -763,7 +728,7 @@ class _RelationshipConfirmDialogState
             Text(
               'Xác nhận',
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.beVietnamPro(
                 color: const Color(0xFF0F172A),
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -775,7 +740,7 @@ class _RelationshipConfirmDialogState
               alignment: Alignment.centerLeft,
               child: Text(
                 'Quan hệ với bạn là:',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFF64748B),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -797,7 +762,7 @@ class _RelationshipConfirmDialogState
             Text(
               'Xác nhận thành viên trong gia đình của bạn',
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.beVietnamPro(
                 color: const Color(0xFF64748B),
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
@@ -823,7 +788,7 @@ class _RelationshipConfirmDialogState
                 ),
                 child: Text(
                   'Xác nhận',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     height: 24 / 16,
@@ -846,7 +811,7 @@ class _RelationshipConfirmDialogState
                 ),
                 child: Text(
                   'Hủy',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     height: 24 / 16,

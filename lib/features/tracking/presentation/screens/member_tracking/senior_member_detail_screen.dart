@@ -5,14 +5,10 @@ import 'package:flutter/material.dart';
 class SeniorMemberDetailScreen extends StatelessWidget {
   const SeniorMemberDetailScreen({super.key, required this.args});
 
-  final MemberTrackingArgs args;
+  final MemberTrackingArgs? args;
 
-  static MemberTrackingArgs fromRoute(BuildContext context) {
-    final routeArgs = ModalRoute.of(context)?.settings.arguments;
-    return routeArgs is MemberTrackingArgs
-        ? routeArgs
-        : const MemberTrackingArgs.seniorFallback();
-  }
+  static MemberTrackingArgs? fromRoute(BuildContext context) =>
+      AdultMemberDetailScreen.fromRoute(context);
 
   @override
   Widget build(BuildContext context) {

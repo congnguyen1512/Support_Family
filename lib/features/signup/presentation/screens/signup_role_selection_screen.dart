@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/core/di/app_dependencies.dart';
 import 'package:family_guard/core/fall_detection/data/fall_detection_service.dart';
 import 'package:family_guard/core/network/api_exception.dart';
@@ -22,7 +22,7 @@ class _SignupRoleSelectionScreenState extends State<SignupRoleSelectionScreen> {
   String _selectedRole = 'nguoichamsoc';
   bool _isLoading = false;
 
-  static const _tealColor = Color(0xFF07A9B0);
+  static const _tealColor = Color(0xFF00ACB2);
   static const _titleColor = Color(0xFF0F172A);
 
   Future<void> _handleFinish() async {
@@ -54,11 +54,7 @@ class _SignupRoleSelectionScreenState extends State<SignupRoleSelectionScreen> {
       await AppDependencies.instance.locationTrackingService.start();
       await PushNotificationService.instance.syncCurrentTokenToServer();
 
-      if (session.homeType == 'elderly') {
-        FallDetectionService.instance.startMonitoring();
-      } else {
-        await FallDetectionService.instance.stopMonitoring();
-      }
+      await FallDetectionService.instance.applyPreference();
 
       if (!mounted) return;
 
@@ -90,43 +86,17 @@ class _SignupRoleSelectionScreenState extends State<SignupRoleSelectionScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Top Bar
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: AppBackButton(
-                      onPressed: () => Navigator.maybePop(context),
-                    ),
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Chào mừng đến với',
-                        style: GoogleFonts.publicSans(
-                          color: _titleColor,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        'Support Family!',
-                        style: GoogleFonts.publicSans(
-                          color: _titleColor,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+            const AppBackHeaderBar(title: 'Đăng ký'),
+            const SizedBox(height: 20),
+            Text(
+              'Chào mừng đến với Support Family!',
+              style: GoogleFonts.beVietnamPro(
+                color: _titleColor,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
 
             // Main Heading
             Padding(
@@ -134,7 +104,7 @@ class _SignupRoleSelectionScreenState extends State<SignupRoleSelectionScreen> {
               child: Text(
                 'Bạn sẽ sử dụng ứng\ndụng với vai trò nào?',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.publicSans(
+                style: GoogleFonts.beVietnamPro(
                   color: _titleColor,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -195,7 +165,7 @@ class _SignupRoleSelectionScreenState extends State<SignupRoleSelectionScreen> {
                           children: [
                             Text(
                               'Tiếp tục',
-                              style: GoogleFonts.publicSans(
+                              style: GoogleFonts.beVietnamPro(
                                 color: _tealColor,
                                 fontSize: 17,
                                 fontWeight: FontWeight.w700,
@@ -234,7 +204,7 @@ class _RoleCard extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  static const _tealColor = Color(0xFF07A9B0);
+  static const _tealColor = Color(0xFF00ACB2);
 
   @override
   Widget build(BuildContext context) {
@@ -283,7 +253,7 @@ class _RoleCard extends StatelessWidget {
             // Title
             Text(
               title,
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.beVietnamPro(
                 color: const Color(0xFF0F172A),
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -294,7 +264,7 @@ class _RoleCard extends StatelessWidget {
             // Subtitle
             Text(
               subtitle,
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.beVietnamPro(
                 color: const Color(0xFF64748B),
                 fontSize: 13.5,
                 fontWeight: FontWeight.w400,

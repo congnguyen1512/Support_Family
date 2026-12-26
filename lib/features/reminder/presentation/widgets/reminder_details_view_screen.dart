@@ -119,7 +119,7 @@ class _ReminderDetailsViewScreenState extends State<ReminderDetailsViewScreen> {
                 style: TextStyle(
                   color: const Color(0xFF0C1D1A),
                   fontSize: ResponsiveHelper.sp(context, 24),
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: FontWeight.w700,
                   height: 1.33,
                 ),
@@ -140,7 +140,7 @@ class _ReminderDetailsViewScreenState extends State<ReminderDetailsViewScreen> {
                     style: TextStyle(
                       color: const Color(0xFF00ACB2),
                       fontSize: ResponsiveHelper.sp(context, 16),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w500,
                       height: 1.50,
                     ),
@@ -167,7 +167,7 @@ class _ReminderDetailsViewScreenState extends State<ReminderDetailsViewScreen> {
             style: TextStyle(
               color: const Color(0xFF45A191),
               fontSize: ResponsiveHelper.sp(context, 14),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w400,
               height: 1.43,
               letterSpacing: 0.70,
@@ -252,7 +252,7 @@ class _ReminderDetailsViewScreenState extends State<ReminderDetailsViewScreen> {
                           style: TextStyle(
                             color: const Color(0xFF45A191),
                             fontSize: ResponsiveHelper.sp(context, 10),
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontWeight: FontWeight.w500,
                             height: 1.50,
                           ),
@@ -262,7 +262,7 @@ class _ReminderDetailsViewScreenState extends State<ReminderDetailsViewScreen> {
                           style: TextStyle(
                             color: const Color(0xFF45A191),
                             fontSize: ResponsiveHelper.sp(context, 10),
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontWeight: FontWeight.w500,
                             height: 1.50,
                           ),
@@ -325,7 +325,7 @@ class _ReminderDetailsViewScreenState extends State<ReminderDetailsViewScreen> {
             style: TextStyle(
               color: const Color(0xFF45A191),
               fontSize: ResponsiveHelper.sp(context, 14),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w400,
               height: 1.43,
               letterSpacing: 0.70,
@@ -391,7 +391,7 @@ class _ReminderDetailsViewScreenState extends State<ReminderDetailsViewScreen> {
                         style: TextStyle(
                           color: const Color(0xFF0C1D1A),
                           fontSize: ResponsiveHelper.sp(context, 16),
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontWeight: FontWeight.w700,
                           height: 1.50,
                         ),
@@ -401,7 +401,7 @@ class _ReminderDetailsViewScreenState extends State<ReminderDetailsViewScreen> {
                         style: TextStyle(
                           color: const Color(0xFF45A191),
                           fontSize: ResponsiveHelper.sp(context, 12),
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontWeight: FontWeight.w400,
                           height: 1.33,
                         ),
@@ -437,7 +437,7 @@ class _ReminderDetailsViewScreenState extends State<ReminderDetailsViewScreen> {
             style: TextStyle(
               color: const Color(0xFF45A191),
               fontSize: ResponsiveHelper.sp(context, 14),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w400,
               height: 1.43,
               letterSpacing: 0.70,
@@ -497,7 +497,7 @@ class _ReminderDetailsViewScreenState extends State<ReminderDetailsViewScreen> {
                     style: TextStyle(
                       color: const Color(0xFF0C1D1A),
                       fontSize: ResponsiveHelper.sp(context, 16),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w700,
                       height: 1.50,
                     ),

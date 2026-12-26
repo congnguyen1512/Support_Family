@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:family_guard/features/safe_zone/data/datasources/safe_zone_service.dart';
@@ -177,7 +178,7 @@ class SafeZoneAlertCard extends StatelessWidget {
             style: TextStyle(
               color: Color(0xFFFF5252),
               fontSize: 24,
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w700,
               height: 1.25,
             ),
@@ -240,7 +241,7 @@ class SafeZoneAlertCard extends StatelessWidget {
                       style: const TextStyle(
                         color: Color(0xFF9CA3AF),
                         fontSize: 40,
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -258,7 +259,7 @@ class SafeZoneAlertCard extends StatelessWidget {
               style: const TextStyle(
                 color: Color(0xFF0C1D1A),
                 fontSize: 24,
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w700,
                 height: 1.33,
               ),
@@ -273,7 +274,7 @@ class SafeZoneAlertCard extends StatelessWidget {
               style: const TextStyle(
                 color: Color(0xFFFF5252),
                 fontSize: 18,
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w500,
                 height: 1.50,
               ),
@@ -288,7 +289,7 @@ class SafeZoneAlertCard extends StatelessWidget {
               style: const TextStyle(
                 color: Color(0xFF6B7280),
                 fontSize: 14,
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w400,
                 height: 1.43,
               ),
@@ -336,11 +337,7 @@ class SafeZoneAlertCard extends StatelessWidget {
                         const InteractionOptions(flags: InteractiveFlag.none),
                   ),
                   children: [
-                    TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.example.figma_app',
-                    ),
+                    const AppMapLayer(),
                     // Vòng tròn geofence
                     CircleLayer(circles: [
                       CircleMarker(
@@ -395,7 +392,7 @@ class SafeZoneAlertCard extends StatelessWidget {
                     style: TextStyle(
                       color: Color(0xFF4B5563),
                       fontSize: 10,
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w700,
                       height: 1.50,
                     ),
@@ -458,7 +455,7 @@ class SafeZoneAlertCard extends StatelessWidget {
                 style: TextStyle(
                   color: Color(0xFF6B7280),
                   fontSize: 16,
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: FontWeight.w400,
                 ),
               ),

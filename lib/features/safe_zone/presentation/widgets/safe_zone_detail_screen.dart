@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:family_guard/core/constants/app_routes.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/features/safe_zone/data/datasources/safe_zone_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -136,8 +136,17 @@ class _SafeZoneDetailScreenState extends State<SafeZoneDetailScreen> {
     );
 
     if (confirmed == true && mounted) {
-      await service.removeZone(zone.id);
+      final removed = await service.removeZone(zone.id);
       if (!mounted) return;
+      if (!removed) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Chưa xóa được vùng an toàn. Vui lòng thử lại.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Đã xóa vùng an toàn "$_zoneName"'),
@@ -154,12 +163,12 @@ class _SafeZoneDetailScreenState extends State<SafeZoneDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = GoogleFonts.interTextTheme(Theme.of(context).textTheme);
+    final textTheme = GoogleFonts.beVietnamProTextTheme(Theme.of(context).textTheme);
 
     return Theme(
       data: Theme.of(context).copyWith(textTheme: textTheme),
       child: Scaffold(
-        backgroundColor: const Color(0xFFCCEFF0),
+        backgroundColor: const Color(0xFFF0F8F7),
         body: SafeArea(
           child: Column(
             children: [
@@ -265,66 +274,25 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-        child: Container(
-          color: const Color(0xFFCCEFF0).withValues(alpha: 0.92),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-          child: SizedBox(
-            height: 36,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Center(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      color: Color(0xFF111818),
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+    return AppBackHeaderBar(
+      title: title,
+      onBack: onBack,
+      trailing: isSaving
+          ? const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : TextButton(
+              onPressed: onSave,
+              child: const Text(
+                'Lưu',
+                style: TextStyle(
+                  color: AppHeaderTheme.title,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
                 ),
-                Positioned(
-                  left: 0,
-                  child: AppBackButton(
-                    onPressed: onBack,
-                  ),
-                ),
-                Positioned(
-                  right: 0,
-                  child: isSaving
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : TextButton(
-                          onPressed: onSave,
-                          style: TextButton.styleFrom(
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            foregroundColor: const Color(0xFF17E8E8),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 6,
-                            ),
-                          ),
-                          child: const Text(
-                            'Lưu',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                ),
-              ],
+              ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -388,7 +356,7 @@ class _MapRadiusCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xFF17E8E8), width: 2),
+                            border: Border.all(color: const Color(0xFF00ACB2), width: 2),
                             boxShadow: const [
                               BoxShadow(
                                 color: Color(0x26000000),
@@ -403,7 +371,7 @@ class _MapRadiusCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.location_on_rounded, size: 32, color: Color(0xFF00ACB1)),
+                const Icon(Icons.location_on_rounded, size: 32, color: Color(0xFF00ACB2)),
               ],
             ),
           ),
@@ -426,7 +394,7 @@ class _MapRadiusCard extends StatelessWidget {
                     Text(
                       '${radius.round()}m',
                       style: const TextStyle(
-                        color: Color(0xFF17E8E8),
+                        color: Color(0xFF00ACB2),
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
                       ),
@@ -436,7 +404,7 @@ class _MapRadiusCard extends StatelessWidget {
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     trackHeight: 8,
-                    activeTrackColor: const Color(0xFF17E8E8),
+                    activeTrackColor: const Color(0xFF00ACB2),
                     inactiveTrackColor: const Color(0xFFE5E7EB),
                     thumbColor: Colors.white,
                     overlayShape: SliderComponentShape.noOverlay,
@@ -606,9 +574,9 @@ class _MemberTile extends StatelessWidget {
               height: 24,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: member.selected ? const Color(0xFF17E8E8) : Colors.transparent,
+                color: member.selected ? const Color(0xFF00ACB2) : Colors.transparent,
                 border: Border.all(
-                  color: member.selected ? const Color(0xFF17E8E8) : const Color(0xFFD1D5DB),
+                  color: member.selected ? const Color(0xFF00ACB2) : const Color(0xFFD1D5DB),
                   width: 2,
                 ),
               ),
@@ -863,7 +831,7 @@ class _SwitchRow extends StatelessWidget {
           value: value,
           onChanged: onChanged,
           activeThumbColor: Colors.white,
-          activeTrackColor: const Color(0xFF17E8E8),
+          activeTrackColor: const Color(0xFF00ACB2),
           inactiveTrackColor: const Color(0xFFE5E7EB),
         ),
       ],
@@ -921,12 +889,12 @@ class _GhostButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 17, color: const Color(0xFF17E8E8)),
+              Icon(icon, size: 17, color: const Color(0xFF00ACB2)),
               const SizedBox(width: 8),
               Text(
                 label,
                 style: const TextStyle(
-                  color: Color(0xFF17E8E8),
+                  color: Color(0xFF00ACB2),
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),

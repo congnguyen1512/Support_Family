@@ -1,8 +1,30 @@
 import { supabaseAdmin } from '../../config/supabase';
+import { PushDeliveryService } from '../notifications/push-delivery.service';
 import { CreateReminderInput, UpdateReminderInput } from './reminders.validation';
 import { ReminderRecord } from './reminders.types';
+import { ReminderVoiceService } from './reminder-voice.service';
 
 export class RemindersService {
+  private readonly pushDeliveryService = new PushDeliveryService();
+  private readonly voices = new ReminderVoiceService();
+
+  uploadVoice(ownerUid: string, base64Data: string) {
+    return this.voices.upload(ownerUid, base64Data);
+  }
+
+  async voiceUrl(requesterUid: string, id: number) {
+    const reminder = await this.getById(requesterUid, id);
+    if (!reminder.voice_url) throw new Error('Lịch nhắc này không có ghi âm');
+    return this.voices.signedUrl(reminder.voice_url);
+  }
+
+  /** Chi bao cho may khac; may dang thao tac tu dong bo lai chuong. */
+  private notifyMember(requesterUid: string, memberUid: string) {
+    if (memberUid !== requesterUid) {
+      void this.pushDeliveryService.notifyRemindersChanged(memberUid);
+    }
+  }
+
   private async ensureLinkedMember(
     requesterUid: string,
     memberUid: string,
@@ -98,6 +120,7 @@ export class RemindersService {
   async create(ownerUid: string, input: CreateReminderInput): Promise<ReminderRecord> {
     const targetMemberUid = input.member_uid?.trim() || ownerUid;
     await this.ensureLinkedMember(ownerUid, targetMemberUid);
+    this.voices.assertOwned(ownerUid, input.voice_url);
 
     const { data, error } = await supabaseAdmin
       .from('reminders')
@@ -132,6 +155,8 @@ export class RemindersService {
     if (error) {
       throw error;
     }
+
+    this.notifyMember(ownerUid, targetMemberUid);
 
     return data as ReminderRecord;
   }
@@ -171,7 +196,10 @@ export class RemindersService {
     if (input.schedule_date !== undefined) updatePayload.schedule_date = input.schedule_date;
     if (input.weekdays !== undefined) updatePayload.weekdays = input.weekdays;
     if (input.is_active !== undefined) updatePayload.is_active = input.is_active;
-    if (input.voice_url !== undefined) updatePayload.voice_url = input.voice_url;
+    if (input.voice_url !== undefined) {
+      this.voices.assertOwned(requesterUid, input.voice_url);
+      updatePayload.voice_url = input.voice_url;
+    }
 
     const { data, error } = await supabaseAdmin
       .from('reminders')
@@ -193,6 +221,8 @@ export class RemindersService {
     if (error) {
       throw error;
     }
+
+    this.notifyMember(requesterUid, existing.member_uid);
 
     return data as ReminderRecord;
   }
@@ -225,6 +255,8 @@ export class RemindersService {
       throw error;
     }
 
+    this.notifyMember(requesterUid, existing.member_uid);
+
     return { success: true };
   }
 
@@ -237,10 +269,14 @@ export class RemindersService {
       .delete()
       .in('id', ids)
       .or(`owner_uid.eq.${requesterUid},member_uid.eq.${requesterUid}`)
-      .select('id');
+      .select('id, member_uid');
 
     if (error) {
       throw error;
+    }
+
+    for (const memberUid of new Set((data ?? []).map((item) => item.member_uid as string))) {
+      this.notifyMember(requesterUid, memberUid);
     }
 
     return { success: true, deletedCount: data?.length || 0 };

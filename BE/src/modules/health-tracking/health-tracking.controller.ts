@@ -1,7 +1,9 @@
 import { Request, Response } from 'express';
 import { HealthTrackingService } from './health-tracking.service';
 import {
+  completeReminderSchema,
   createHealthLogSchema,
+  monthQuerySchema,
 } from './health-tracking.validation';
 
 const healthService = new HealthTrackingService();
@@ -23,6 +25,37 @@ export class HealthTrackingController {
         message: error.message || 'Không thể lấy báo cáo sức khỏe',
         error,
       });
+    }
+  }
+
+  async getMonth(req: Request, res: Response) {
+    const parsed = monthQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      return res.status(400).json({ message: 'Tháng không hợp lệ' });
+    }
+    try {
+      const { member_uid, year, month } = parsed.data;
+      const data = await healthService.getMonth(req.userId!, member_uid, year, month);
+      return res.json({ data });
+    } catch (error: any) {
+      return res.status(400).json({ message: error.message || 'Không thể lấy thống kê' });
+    }
+  }
+
+  async complete(req: Request, res: Response) {
+    const parsed = completeReminderSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: 'Lịch nhắc không hợp lệ' });
+    }
+    try {
+      const data = await healthService.completeReminder(
+        req.userId!,
+        parsed.data.source,
+        parsed.data.id,
+      );
+      return res.status(201).json({ data });
+    } catch (error: any) {
+      return res.status(400).json({ message: error.message || 'Không lưu được' });
     }
   }
 

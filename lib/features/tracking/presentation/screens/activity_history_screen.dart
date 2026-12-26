@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:family_guard/core/constants/app_routes.dart';
@@ -9,7 +10,7 @@ import 'package:family_guard/core/di/app_dependencies.dart';
 import 'package:family_guard/core/network/api_exception.dart';
 import 'package:family_guard/core/utils/responsive/responsive.dart';
 import 'package:family_guard/core/theme/theme.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/features/safe_zone/data/datasources/safe_zone_service.dart';
 import 'package:family_guard/features/safe_zone/domain/entities/safe_zone.dart';
 import 'package:family_guard/features/tracking/data/datasources/safe_zone_history_remote_data_source.dart';
@@ -272,7 +273,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(message,
-            style: const TextStyle(fontFamily: 'Lexend', color: Colors.white)),
+            style: const TextStyle(fontFamily: 'BeVietnamPro', color: Colors.white)),
         backgroundColor:
             isError ? const Color(0xFFEF4444) : const Color(0xFF00ACB2),
         behavior: SnackBarBehavior.floating,
@@ -383,7 +384,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                 children: [
                   const Text('Chọn tháng', style: TextStyle(
                     color: Color(0xFF0C1D1A), fontSize: 18,
-                    fontFamily: 'Lexend', fontWeight: FontWeight.w700,
+                    fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w700,
                   )),
                   GestureDetector(
                     onTap: () => Navigator.pop(ctx),
@@ -400,7 +401,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                     icon: Icon(Icons.chevron_left, color: AppColors.primary),
                   ),
                   Text('$tmpYear', style: const TextStyle(
-                    fontSize: 18, fontFamily: 'Lexend', fontWeight: FontWeight.w700,
+                    fontSize: 18, fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w700,
                     color: Color(0xFF0C1D1A),
                   )),
                   IconButton(
@@ -447,7 +448,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                         alignment: Alignment.center,
                         child: Text('Th ${_two(m)}', style: TextStyle(
                           color: sel ? Colors.white : const Color(0xFF6B7280),
-                          fontSize: 13, fontFamily: 'Lexend', fontWeight: FontWeight.w600,
+                          fontSize: 13, fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w600,
                         )),
                       ),
                     ),
@@ -636,7 +637,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Color(0xFF0C1D1A), fontSize: 16,
-                fontFamily: 'Lexend', fontWeight: FontWeight.w700,
+                fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 6),
@@ -645,7 +646,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Color(0xFF6B7280), fontSize: 13,
-                fontFamily: 'Lexend', fontWeight: FontWeight.w400, height: 1.5,
+                fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w400, height: 1.5,
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
@@ -679,33 +680,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
         bottom: false,
         child: Column(
           children: [
-            Padding(
-              padding: EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  AppBackButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(right: 40),
-                      child: Text(
-                        'Lịch sử hoạt động',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: const Color(0xFF0C1D1A),
-                          fontSize: ResponsiveHelper.sp(context, 18),
-                          fontFamily: 'Lexend',
-                          fontWeight: FontWeight.w700,
-                          height: 1.25,
-                          letterSpacing: -0.45,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            const AppBackHeaderBar(title: 'Lịch sử hoạt động'),
             _buildMemberSelector(),
             const SizedBox(height: 16),
             _buildDateSelector(),
@@ -766,7 +741,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
         style: TextStyle(
           color: color,
           fontSize: 22,
-          fontFamily: 'Lexend',
+          fontFamily: 'BeVietnamPro',
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -827,7 +802,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
               style: TextStyle(
                 color: isSelected ? AppColors.primary : const Color(0xFF0C1D1A),
                 fontSize: ResponsiveHelper.sp(context, 12),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
                 height: 1.33,
               ),
@@ -870,7 +845,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
               style: TextStyle(
                 color: const Color(0xFF0C1D1A),
                 fontSize: ResponsiveHelper.sp(context, 12),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w500,
                 height: 1.33,
               ),
@@ -916,7 +891,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                 style: TextStyle(
                   color: const Color(0xFF00ACB2),
                   fontSize: ResponsiveHelper.sp(context, 14),
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: FontWeight.w700,
                   height: 1.43,
                   letterSpacing: 0.35,
@@ -1014,7 +989,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
           style: TextStyle(
             color: isSelected ? Colors.white : AppColors.primary,
             fontSize: ResponsiveHelper.sp(context, 12),
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
             fontWeight: FontWeight.w700,
             height: 1.33,
           ),
@@ -1052,7 +1027,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
           style: TextStyle(
             color: isToday ? AppColors.primary : const Color(0xFF9CA3AF),
             fontSize: ResponsiveHelper.sp(context, 14),
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
             fontWeight: FontWeight.w700,
             height: 1.43,
             letterSpacing: 1.40,
@@ -1101,7 +1076,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                     style: TextStyle(
                       color: isEnter ? const Color(0xFF6B7280) : const Color(0xFF9CA3AF),
                       fontSize: ResponsiveHelper.sp(context, 12),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w700,
                       height: 1.33,
                     ),
@@ -1164,7 +1139,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                                     style: TextStyle(
                                       color: const Color(0xFF0C1D1A),
                                       fontSize: ResponsiveHelper.sp(context, 14),
-                                      fontFamily: 'Lexend',
+                                      fontFamily: 'BeVietnamPro',
                                       fontWeight: FontWeight.w700,
                                       height: 1.43,
                                     ),
@@ -1176,7 +1151,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                                     style: TextStyle(
                                       color: const Color(0xFF6B7280),
                                       fontSize: ResponsiveHelper.sp(context, 11),
-                                      fontFamily: 'Lexend',
+                                      fontFamily: 'BeVietnamPro',
                                       fontWeight: FontWeight.w400,
                                       height: 1.50,
                                     ),
@@ -1233,7 +1208,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
         style: TextStyle(
           color: isEnter ? const Color(0xFF047857) : const Color(0xFFDC2626),
           fontSize: ResponsiveHelper.sp(context, 10),
-          fontFamily: 'Lexend',
+          fontFamily: 'BeVietnamPro',
           fontWeight: FontWeight.w700,
           height: 1.50,
         ),
@@ -1270,7 +1245,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
               style: TextStyle(
                 color: AppColors.primary,
                 fontSize: ResponsiveHelper.sp(context, 11),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1343,12 +1318,12 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
         const SizedBox(width: 8),
         Text('$label: ', style: TextStyle(
           color: const Color(0xFF6B7280), fontSize: 12,
-          fontFamily: 'Lexend', fontWeight: FontWeight.w500,
+          fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w500,
         )),
         Expanded(
           child: Text(value, style: TextStyle(
             color: const Color(0xFF0C1D1A), fontSize: 12,
-            fontFamily: 'Lexend', fontWeight: FontWeight.w600,
+            fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w600,
           )),
         ),
       ],
@@ -1407,11 +1382,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
               ),
             ),
             children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.familyguard.app',
-                maxZoom: 19,
-              ),
+              const AppMapLayer(),
               if (zoneCenter != null)
                 CircleLayer(
                   circles: [

@@ -224,7 +224,7 @@ class _MemberSelectCard extends StatelessWidget {
                   style: const TextStyle(
                     color: Color(0xFF0C1D1A),
                     fontSize: 18,
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w700,
                     height: 1.30,
                   ),
@@ -246,7 +246,7 @@ class _MemberSelectCard extends StatelessWidget {
                     style: TextStyle(
                       color: badgeTextColor,
                       fontSize: 10,
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w400,
                       height: 1.50,
                       letterSpacing: 0.50,
@@ -260,7 +260,7 @@ class _MemberSelectCard extends StatelessWidget {
                   style: const TextStyle(
                     color: Color(0xFF6B7280),
                     fontSize: 14,
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w500,
                     height: 1.43,
                   ),

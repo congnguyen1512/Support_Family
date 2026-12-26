@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:family_guard/core/widgets/app_dialog.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/core/theme/app_colors.dart';
-import 'package:family_guard/core/utils/responsive/responsive_helper.dart';
 
 
 import 'package:family_guard/core/di/app_dependencies.dart';
@@ -195,7 +194,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(msg,
-            style: const TextStyle(fontFamily: 'Lexend', color: Colors.white)),
+            style: const TextStyle(fontFamily: 'BeVietnamPro', color: Colors.white)),
         backgroundColor: AppColors.primary,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -439,7 +438,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
                           const SizedBox(width: 4),
                           Text(_statusLabel(a.status),
                               style: TextStyle(
-                                  fontFamily: 'Lexend',
+                                  fontFamily: 'BeVietnamPro',
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: _statusColor(a.status))),
@@ -448,7 +447,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
                       const Spacer(),
                       Text(a.member,
                           style: const TextStyle(
-                                  fontFamily: 'Lexend',
+                                  fontFamily: 'BeVietnamPro',
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
                                   color: AppColors.primary)),
@@ -458,7 +457,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
                     // Clinic
                     Text(a.clinic,
                         style: const TextStyle(
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             color: AppColors.primaryDark)),
@@ -581,7 +580,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
       Expanded(
         child: Text(text,
             style: const TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 14,
                 color: AppColors.textSecondary)),
       ),
@@ -602,7 +601,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
         Expanded(
           child: Text(label,
               style: const TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: AppColors.textBody)),
@@ -638,7 +637,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
             const SizedBox(height: 4),
             Text(label,
                 style: TextStyle(
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: color)),
@@ -659,6 +658,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
       body: SafeArea(
         child: Column(children: [
           _buildHeader(),
+          const SizedBox(height: 12),
           _buildFilterChips(),
           Expanded(
             child: _isLoading
@@ -685,7 +685,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
           icon: const Icon(Icons.add_rounded, color: Colors.white),
           label: const Text('Thêm lịch hẹn',
               style: TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: FontWeight.w600,
                   color: Colors.white)),
           shape:
@@ -698,60 +698,32 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
 
   // ── Header ──────────────────────────────────────────────────────
   Widget _buildHeader() {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        ResponsiveHelper.horizontalPadding(context),
-        16,
-        ResponsiveHelper.horizontalPadding(context),
-        12,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.gradientStart, AppColors.background],
+    return AppBackHeaderBar(
+      title: 'Lịch hẹn khám bệnh',
+      onBack: () => Navigator.pop(context),
+      // Số lịch hẹn
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppColors.primary.withAlpha(25),
+          borderRadius: BorderRadius.circular(12),
         ),
-      ),
-      child: Row(children: [
-        AppBackButton(
-          onPressed: () => Navigator.pop(context),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            'Lịch hẹn khám bệnh',
-            style: TextStyle(
-              fontFamily: 'Lexend',
-              fontSize: ResponsiveHelper.sp(context, 20),
+        child: Text(
+          '${_appointments.length}',
+          style: const TextStyle(
+              fontFamily: 'BeVietnamPro',
+              fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: AppColors.primaryDark,
-            ),
-          ),
+              color: AppColors.primary),
         ),
-        // Count badge
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppColors.primary.withAlpha(25),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            '${_appointments.length}',
-            style: const TextStyle(
-                fontFamily: 'Lexend',
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary),
-          ),
-        ),
-      ]),
+      ),
     );
   }
 
   // ── Filter Chips ────────────────────────────────────────────────
   Widget _buildFilterChips() {
     return SizedBox(
-      height: 44,
+      height: 38,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -763,7 +735,8 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
             onTap: () => setState(() => _filterIndex = i),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
                 color: selected ? AppColors.primary : Colors.white,
                 borderRadius: BorderRadius.circular(20),
@@ -783,7 +756,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
               child: Text(
                 _filterLabels[i],
                 style: TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: selected ? Colors.white : AppColors.textSecondary,
@@ -813,14 +786,14 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
         const SizedBox(height: 16),
         const Text('Chưa có lịch hẹn nào',
             style: TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: AppColors.primaryDark)),
         const SizedBox(height: 6),
         const Text('Nhấn nút bên dưới để thêm lịch hẹn',
             style: TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 13,
                 color: AppColors.textSecondary)),
       ]),
@@ -861,7 +834,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
                 const SizedBox(width: 4),
                 Text(_statusLabel(a.status),
                     style: TextStyle(
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: statusClr)),
@@ -877,7 +850,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
               ),
               child: Text(a.member,
                   style: const TextStyle(
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
                       color: AppColors.primary)),
@@ -888,7 +861,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
           // Clinic name
           Text(a.clinic,
               style: const TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primaryDark)),
@@ -901,7 +874,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
             const SizedBox(width: 6),
             Text(a.doctor,
                 style: const TextStyle(
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontSize: 13,
                     color: AppColors.textSecondary)),
           ]),
@@ -921,7 +894,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
               const SizedBox(width: 6),
               Text(_formatDate(a.date),
                   style: const TextStyle(
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: AppColors.textBody)),
@@ -931,7 +904,7 @@ class _MedicalAppointmentScreenState extends State<MedicalAppointmentScreen>
               const SizedBox(width: 6),
               Text(_formatTime(a.time),
                   style: const TextStyle(
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: AppColors.textBody)),
@@ -1021,7 +994,7 @@ class _AppointmentFormSheetState extends State<_AppointmentFormSheet> {
             Text(
               widget.isEditing ? 'Sửa lịch hẹn' : 'Thêm lịch hẹn',
               style: const TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primaryDark),
@@ -1124,7 +1097,7 @@ class _AppointmentFormSheetState extends State<_AppointmentFormSheet> {
                         icon: const Icon(Icons.keyboard_arrow_down_rounded,
                             color: AppColors.primary),
                         style: const TextStyle(
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontSize: 14,
                             color: AppColors.textBody),
                         items: widget.members
@@ -1170,7 +1143,7 @@ class _AppointmentFormSheetState extends State<_AppointmentFormSheet> {
         padding: const EdgeInsets.only(bottom: 6),
         child: Text(text,
             style: const TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.primaryDark)),
@@ -1182,11 +1155,11 @@ class _AppointmentFormSheetState extends State<_AppointmentFormSheet> {
       controller: ctrl,
       maxLines: maxLines,
       style: const TextStyle(
-          fontFamily: 'Lexend', fontSize: 14, color: AppColors.textBody),
+          fontFamily: 'BeVietnamPro', fontSize: 14, color: AppColors.textBody),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
             fontSize: 14,
             color: AppColors.textHint),
         filled: true,
@@ -1230,7 +1203,7 @@ class _AppointmentFormSheetState extends State<_AppointmentFormSheet> {
           Expanded(
             child: Text(text,
                 style: TextStyle(
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontSize: 14,
                     color: text.startsWith('Chọn')
                         ? AppColors.textHint

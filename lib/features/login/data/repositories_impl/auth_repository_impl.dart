@@ -11,8 +11,13 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({
     required AuthRemoteDataSource remote,
     required AuthLocalDataSource local,
+    this.onSignedIn,
+    this.onSignedOut,
   }) : _remote = remote,
        _local = local;
+
+  final void Function()? onSignedIn;
+  final Future<void> Function()? onSignedOut;
 
   final AuthRemoteDataSource _remote;
   final AuthLocalDataSource _local;
@@ -21,6 +26,7 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<AuthSession> register(RegisterRequestModel request) async {
     final session = await _remote.register(request);
     await _local.saveSession(session);
+    onSignedIn?.call();
     return session;
   }
 
@@ -41,12 +47,16 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<AuthSession?> loadCurrentSession() async {
-    final savedSession = await _local.getSavedSession();
-    if (savedSession == null) {
+    if (await _local.getSavedSession() == null) {
       return null;
     }
 
     final profile = await _remote.getMe();
+    // Đọc lại sau khi gọi mạng, vì token có thể vừa được gia hạn.
+    final savedSession = await _local.getSavedSession();
+    if (savedSession == null) {
+      return null;
+    }
     final updatedSession = AuthSessionModel.fromEntity(
       savedSession.copyWith(
         user: savedSession.user.copyWith(
@@ -84,6 +94,7 @@ class AuthRepositoryImpl implements AuthRepository {
   }) async {
     final session = await _remote.login(email: email, password: password);
     await _local.saveSession(session);
+    onSignedIn?.call();
     return session;
   }
 
@@ -95,6 +106,7 @@ class AuthRepositoryImpl implements AuthRepository {
       // Logout should still proceed locally even if the server request fails.
     } finally {
       await _local.clearSession();
+      await onSignedOut?.call();
     }
   }
 }

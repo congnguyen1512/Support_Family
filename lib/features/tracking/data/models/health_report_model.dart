@@ -9,9 +9,10 @@ class HealthReportModel {
   final int onTimeRate;
   final int lateRate;
   final int missedRate;
-  final String onTimeChange;
-  final String lateChange;
-  final String missedChange;
+  /// Chênh lệch điểm phần trăm so với kỳ trước; `null` khi chưa có để so.
+  final int? onTimeChange;
+  final int? lateChange;
+  final int? missedChange;
   final List<HealthActivityLogModel> recentLogs;
 
   const HealthReportModel({
@@ -19,13 +20,13 @@ class HealthReportModel {
     required this.memberName,
     this.period = 'month',
     this.totalReminders = 0,
-    this.completionRate = 95,
-    this.onTimeRate = 95,
-    this.lateRate = 3,
-    this.missedRate = 2,
-    this.onTimeChange = '+1%',
-    this.lateChange = '-0.5%',
-    this.missedChange = '-0.5%',
+    this.completionRate = 0,
+    this.onTimeRate = 0,
+    this.lateRate = 0,
+    this.missedRate = 0,
+    this.onTimeChange,
+    this.lateChange,
+    this.missedChange,
     this.recentLogs = const [],
   });
 
@@ -52,19 +53,19 @@ class HealthReportModel {
           : int.tryParse('${json['total_reminders']}') ?? 0,
       completionRate: json['completion_rate'] is int
           ? json['completion_rate'] as int
-          : int.tryParse('${json['completion_rate']}') ?? 95,
+          : int.tryParse('${json['completion_rate']}') ?? 0,
       onTimeRate: json['on_time_rate'] is int
           ? json['on_time_rate'] as int
-          : int.tryParse('${json['on_time_rate']}') ?? 95,
+          : int.tryParse('${json['on_time_rate']}') ?? 0,
       lateRate: json['late_rate'] is int
           ? json['late_rate'] as int
-          : int.tryParse('${json['late_rate']}') ?? 3,
+          : int.tryParse('${json['late_rate']}') ?? 0,
       missedRate: json['missed_rate'] is int
           ? json['missed_rate'] as int
-          : int.tryParse('${json['missed_rate']}') ?? 2,
-      onTimeChange: json['on_time_change']?.toString() ?? '+1%',
-      lateChange: json['late_change']?.toString() ?? '-0.5%',
-      missedChange: json['missed_change']?.toString() ?? '-0.5%',
+          : int.tryParse('${json['missed_rate']}') ?? 0,
+      onTimeChange: (json['on_time_change'] as num?)?.toInt(),
+      lateChange: (json['late_change'] as num?)?.toInt(),
+      missedChange: (json['missed_change'] as num?)?.toInt(),
       recentLogs: logs,
     );
   }

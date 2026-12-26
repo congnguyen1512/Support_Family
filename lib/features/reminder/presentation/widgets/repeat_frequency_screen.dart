@@ -140,11 +140,11 @@ class _RepeatFrequencyScreenState extends State<RepeatFrequencyScreen> {
                     horizontal: AppDimens.spacing16,
                   ),
                   decoration: BoxDecoration(
-                    color: isActive ? AppColors.primary : AppColors.tealTint,
+                    color: isActive ? AppColors.primary : AppColors.surface,
                     borderRadius: BorderRadius.circular(AppDimens.radiusCircle),
                     border: isActive
                         ? null
-                        : Border.all(color: AppColors.borderPrimary),
+                        : Border.all(color: AppColors.border),
                     boxShadow: isActive ? AppShadows.small : null,
                   ),
                   alignment: Alignment.center,
@@ -152,7 +152,7 @@ class _RepeatFrequencyScreenState extends State<RepeatFrequencyScreen> {
                     _modes[i],
                     style: AppTextStyles.bodyMedium.copyWith(
                       color: isActive ? Colors.white : AppColors.textDark,
-                      fontWeight: isActive ? FontWeight.w400 : FontWeight.w500,
+                      fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
                 ),
@@ -205,7 +205,7 @@ class _RepeatFrequencyScreenState extends State<RepeatFrequencyScreen> {
                     shape: BoxShape.circle,
                     border: isSelected
                         ? null
-                        : Border.all(color: AppColors.tealTint),
+                        : Border.all(color: AppColors.border),
                     boxShadow: isSelected ? AppShadows.small : null,
                   ),
                   alignment: Alignment.center,
@@ -217,7 +217,7 @@ class _RepeatFrequencyScreenState extends State<RepeatFrequencyScreen> {
                       fontWeight:
                           isSelected ? FontWeight.w700 : FontWeight.w500,
                       color:
-                          isSelected ? Colors.white : AppColors.tealMuted,
+                          isSelected ? Colors.white : AppColors.textSecondary,
                     ),
                   ),
                 ),
@@ -245,7 +245,7 @@ class _RepeatFrequencyScreenState extends State<RepeatFrequencyScreen> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: AppDimens.borderRadiusRound,
-        border: Border.all(color: AppColors.tealTint),
+        border: Border.all(color: AppColors.border),
         boxShadow: AppShadows.small,
       ),
       child: Column(

@@ -144,7 +144,7 @@ class _SafeZoneInfoScreenState extends State<SafeZoneInfoScreen>
         style: TextStyle(
           color: Color(0xCC00ACB2),
           fontSize: ResponsiveHelper.sp(context, 14),
-          fontFamily: 'Lexend',
+          fontFamily: 'BeVietnamPro',
           fontWeight: FontWeight.w400,
           height: 1.43,
           letterSpacing: 0.70,
@@ -194,14 +194,14 @@ class _SafeZoneInfoScreenState extends State<SafeZoneInfoScreen>
               style: TextStyle(
                 color: Color(0xFF0C1D1A),
                 fontSize: ResponsiveHelper.sp(context, 16),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w400,
                 height: 1.50,
               ),
               decoration: const InputDecoration(
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-                border: InputBorder.none,
+                border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false,
                 hintText: 'Nhập tên vùng...',
                 hintStyle: TextStyle(color: Color(0xFF9CA3AF)),
               ),
@@ -240,7 +240,7 @@ class _SafeZoneInfoScreenState extends State<SafeZoneInfoScreen>
               style: TextStyle(
                 color: Color(0xFF6B7280),
                 fontSize: ResponsiveHelper.sp(context, 16),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w400,
                 height: 1.50,
               ),
@@ -263,7 +263,7 @@ class _SafeZoneInfoScreenState extends State<SafeZoneInfoScreen>
             style: TextStyle(
               color: Color(0xCC00ACB2),
               fontSize: ResponsiveHelper.sp(context, 14),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w400,
               height: 1.43,
               letterSpacing: 0.70,
@@ -283,7 +283,7 @@ class _SafeZoneInfoScreenState extends State<SafeZoneInfoScreen>
               style: TextStyle(
                 color: Color(0xFF00ACB2),
                 fontSize: ResponsiveHelper.sp(context, 12),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w700,
                 height: 1.33,
               ),
@@ -340,7 +340,7 @@ class _SafeZoneInfoScreenState extends State<SafeZoneInfoScreen>
                     ? const Color(0xFF00ACB2)
                     : const Color(0xFF4B5563),
                 fontSize: ResponsiveHelper.sp(context, 14),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight:
                     isSelected ? FontWeight.w700 : FontWeight.w500,
                 height: 1.43,
@@ -447,7 +447,7 @@ class _SafeZoneInfoScreenState extends State<SafeZoneInfoScreen>
                         ? const Color(0xFF0C1D1A)
                         : const Color(0xFF6B7280),
                     fontSize: ResponsiveHelper.sp(context, 14),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: isSelected
                         ? FontWeight.w600
                         : FontWeight.w400,
@@ -512,7 +512,7 @@ class _SafeZoneInfoScreenState extends State<SafeZoneInfoScreen>
                       style: TextStyle(
                         color: Color(0xFF0C1D1A),
                         fontSize: ResponsiveHelper.sp(context, 16),
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontWeight: FontWeight.w700,
                         height: 1.50,
                       ),
@@ -522,7 +522,7 @@ class _SafeZoneInfoScreenState extends State<SafeZoneInfoScreen>
                       style: TextStyle(
                         color: Color(0xFF9CA3AF),
                         fontSize: ResponsiveHelper.sp(context, 12),
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontWeight: FontWeight.w400,
                         height: 1.33,
                       ),
@@ -588,7 +588,7 @@ class _SafeZoneInfoScreenState extends State<SafeZoneInfoScreen>
                       style: TextStyle(
                         color: Color(0xFF4B5563),
                         fontSize: ResponsiveHelper.sp(context, 14),
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontWeight: FontWeight.w500,
                         height: 1.43,
                       ),
@@ -617,7 +617,7 @@ class _SafeZoneInfoScreenState extends State<SafeZoneInfoScreen>
                               style: TextStyle(
                                 color: Color(0xFF00ACB2),
                                 fontSize: ResponsiveHelper.sp(context, 16),
-                                fontFamily: 'Lexend',
+                                fontFamily: 'BeVietnamPro',
                                 fontWeight: FontWeight.w700,
                                 height: 1.50,
                               ),

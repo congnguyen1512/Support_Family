@@ -1,6 +1,11 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:family_guard/core/constants/app_routes.dart';
+import 'package:family_guard/core/services/app_control_sync_service.dart';
+import 'package:family_guard/core/services/kid_reminder_notification_scheduler.dart';
+import 'package:family_guard/core/services/reminder_sync_service.dart';
+import 'package:family_guard/core/storage/user_preferences.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/widgets.dart';
@@ -13,12 +18,36 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   } catch (_) {
     // Firebase may fail to initialize in development when config files are missing.
   }
+
+  if (message.data['type'] == _remindersChangedType) {
+    DartPluginRegistrant.ensureInitialized();
+    await ReminderSyncService.instance.sync();
+  } else if (message.data['type'] == _appControlChangedType) {
+    DartPluginRegistrant.ensureInitialized();
+    await AppControlSyncService.instance.sync();
+  }
 }
+
+/// Máy chủ gửi khi lịch nhắc của người dùng này bị thêm, sửa hoặc xóa.
+const _remindersChangedType = 'reminders_changed';
+
+/// Máy chủ gửi khi phụ huynh đổi luật quản lý ứng dụng của bé.
+const _appControlChangedType = 'app_control_changed';
 
 class PushNotificationService {
   PushNotificationService._();
 
   static final PushNotificationService instance = PushNotificationService._();
+
+  static const previewFull = 'Hiển thị đầy đủ';
+  static const previewHidden = 'Ẩn nội dung';
+
+  static String previewModeOf(UserPreferences prefs) {
+    final saved = prefs.text(PrefKeys.previewMode, fallback: previewFull);
+    return saved == previewHidden ? previewHidden : previewFull;
+  }
+
+  static bool isQuietTime(DateTime time) => time.hour >= 22 || time.hour < 6;
 
   final FlutterLocalNotificationsPlugin _localNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
@@ -78,9 +107,19 @@ class PushNotificationService {
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const ios = DarwinInitializationSettings();
     const settings = InitializationSettings(android: android, iOS: ios);
+    localNotificationTapHandler = (payload) {
+      // Chạm vào chuông nhắc chỉ cần mở app, không mở màn hình thông báo.
+      final isReminder =
+          payload?.startsWith(ReminderNotificationScheduler.payloadPrefix) ??
+          false;
+      if (!isReminder) {
+        _openNotificationsScreen();
+      }
+    };
     await _localNotificationsPlugin.initialize(
       settings,
-      onDidReceiveNotificationResponse: (_) => _openNotificationsScreen(),
+      onDidReceiveNotificationResponse: (response) =>
+          localNotificationTapHandler?.call(response.payload),
     );
 
     const channel = AndroidNotificationChannel(
@@ -101,19 +140,28 @@ class PushNotificationService {
   /// Hien thong bao he thong cho 1 ban ghi notification cua BE.
   /// Dung chung tag `fg_notification_<id>` voi push FCM -> neu ca hai cung den
   /// thi Android chi hien 1 thong bao.
-  Future<void> showNotificationAlert({
+  Future<bool> showNotificationAlert({
     required int notificationId,
     required String title,
     required String body,
+    bool isUrgent = false,
   }) async {
     if (!_localReady) {
-      return;
+      return false;
     }
     try {
+      final prefs = UserPreferences.instance;
+      await prefs.load();
+      final hidden = previewModeOf(prefs) == previewHidden;
+      final shownBody = hidden ? 'Mở app để xem nội dung.' : body;
+      final silent =
+          !isUrgent &&
+          prefs.flag(PrefKeys.quietHours, fallback: false) &&
+          isQuietTime(DateTime.now());
       await _localNotificationsPlugin.show(
         0,
-        title,
-        body,
+        hidden && !isUrgent ? 'Support Family' : title,
+        shownBody,
         NotificationDetails(
           android: AndroidNotificationDetails(
             'family_guard_high_importance',
@@ -122,20 +170,67 @@ class PushNotificationService {
             importance: Importance.max,
             priority: Priority.high,
             tag: 'fg_notification_$notificationId',
-            styleInformation: BigTextStyleInformation(body),
+            silent: silent,
+            styleInformation: BigTextStyleInformation(shownBody),
           ),
-          iOS: const DarwinNotificationDetails(),
+          iOS: DarwinNotificationDetails(presentSound: !silent),
         ),
       );
+      return true;
     } catch (error) {
       debugPrint('Show local alert failed: $error');
+      return false;
     }
+  }
+
+  /// Trả về `false` khi người dùng chưa cho phép thông báo.
+  Future<bool> showTestNotification() async {
+    final allowed = await _localNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.requestNotificationsPermission();
+    if (allowed == false) {
+      return false;
+    }
+    return showNotificationAlert(
+      notificationId: 0,
+      title: 'Thông báo thử',
+      body: 'Support Family gửi thông báo được trên máy này.',
+    );
   }
 
   Future<void> _setupForegroundHandler() async {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       final notification = message.notification;
       final data = message.data;
+      if (data['type'] == _remindersChangedType) {
+        await ReminderSyncService.instance.sync();
+        return;
+      }
+      if (data['type'] == _appControlChangedType) {
+        await AppControlSyncService.instance.sync();
+        return;
+      }
+
+      final type = data['type']?.toString();
+      final isZoneExit = type == 'safe_zone_exited';
+      await UserPreferences.instance.load();
+      if (isZoneExit &&
+          !UserPreferences.instance.flag(
+            PrefKeys.safeZoneAlerts,
+            fallback: true,
+          )) {
+        return;
+      }
+      if (type == 'safe_zone_entered' &&
+          !UserPreferences.instance.flag(
+            PrefKeys.zoneEnterAlerts,
+            fallback: true,
+          )) {
+        return;
+      }
+
       final title =
           notification?.title ?? data['title']?.toString() ?? 'Thông báo';
       final body =
@@ -155,6 +250,8 @@ class PushNotificationService {
           notificationId: backendNotificationId,
           title: title,
           body: body,
+          isUrgent:
+              isZoneExit || type == 'fall_alert' || type == 'sos_alert',
         );
         return;
       }

@@ -6,6 +6,7 @@ import 'package:family_guard/core/di/app_dependencies.dart';
 import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
 import 'package:family_guard/core/widgets/app_flow_bottom_nav.dart';
 import 'package:family_guard/features/calling/presentation/screens/call_flow_models.dart';
+import 'package:family_guard/features/tracking/data/member_tracking_loader.dart';
 import 'package:family_guard/features/tracking/presentation/screens/member_tracking/member_tracking_models.dart';
 import 'package:family_guard/features/calling/presentation/widgets/call_bottom_sheets.dart';
 import 'package:family_guard/features/chat/presentation/screens/chat_models.dart';
@@ -13,9 +14,20 @@ import 'package:family_guard/features/location_tracking/domain/entities/user_loc
 import 'package:family_guard/features/location_tracking/presentation/bloc/location_tracking_bloc.dart';
 import 'package:family_guard/features/location_tracking/presentation/bloc/location_tracking_event.dart';
 import 'package:family_guard/features/login/domain/entities/auth_profile.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
+
+/// Mở bản đồ gia đình và đưa thành viên này vào giữa.
+void openMemberOnMap(BuildContext context, String memberId) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          FamilyMapScreen(initialMemberId: memberId, showBottomNav: false),
+    ),
+  );
+}
 
 class FamilyMapScreen extends StatefulWidget {
   const FamilyMapScreen({
@@ -26,6 +38,7 @@ class FamilyMapScreen extends StatefulWidget {
     this.settingsRouteName = AppRoutes.settings,
     this.thirdTab = AppBottomMenuThirdTab.notifications,
     this.showBottomNav = true,
+    this.initialMemberId,
   });
 
   final String homeRouteName;
@@ -34,6 +47,7 @@ class FamilyMapScreen extends StatefulWidget {
   final String settingsRouteName;
   final AppBottomMenuThirdTab thirdTab;
   final bool showBottomNav;
+  final String? initialMemberId;
 
   @override
   State<FamilyMapScreen> createState() => _FamilyMapScreenState();
@@ -54,6 +68,10 @@ class _FamilyMapScreenState extends State<FamilyMapScreen>
 
   _MemberFilter _selectedFilter = _MemberFilter.all;
   String? _selectedMemberId;
+
+  /// Thành viên cần mở sẵn, chờ tới khi vị trí của họ tải xong.
+  String? _pendingMemberId;
+  bool _isLocating = false;
   AuthProfile? _currentProfile;
   UserLocation? _lastSyncedOwnLocation;
 
@@ -90,6 +108,7 @@ class _FamilyMapScreenState extends State<FamilyMapScreen>
   @override
   void initState() {
     super.initState();
+    _pendingMemberId = widget.initialMemberId;
     final dependencies = AppDependencies.instance;
     _locationBloc = LocationTrackingBloc(
       getMyLocationUseCase: dependencies.getMyLocationUseCase,
@@ -144,9 +163,9 @@ class _FamilyMapScreenState extends State<FamilyMapScreen>
                     mapCenter: _initialCenter,
                     mapController: _mapController,
                     onMapReady: _handleMapReady,
-                    onSelectMember: (memberName) {
-                      _selectMember(memberName);
-                    },
+                    onSelectMember: _selectMember,
+                    isLocating: _isLocating,
+                    onLocateMe: _locateMe,
                   ),
                 ),
                 Positioned.fill(
@@ -239,8 +258,43 @@ class _FamilyMapScreenState extends State<FamilyMapScreen>
     return null;
   }
 
-  void _selectMember(String memberName) {
-    final member = _members.firstWhere((item) => item.name == memberName);
+  Future<void> _locateMe() async {
+    if (_isLocating) {
+      return;
+    }
+    setState(() => _isLocating = true);
+    final service = AppDependencies.instance.locationTrackingService;
+    await service.refreshNow();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _isLocating = false);
+
+    final mine = service.lastLocation ?? _locationBloc.state.myLocation;
+    if (mine != null && mine.hasLocation) {
+      moveToLocation(LatLng(mine.latitude!, mine.longitude!));
+    }
+    if (service.lastErrorMessage != null || mine == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              mine == null
+                  ? 'Chưa lấy được vị trí. Hãy bật GPS và cấp quyền vị trí.'
+                  : 'Chưa cập nhật được, đang hiện vị trí gần nhất của bạn.',
+            ),
+          ),
+        );
+    }
+  }
+
+  void _selectMember(String memberId) {
+    final member = _members.where((item) => item.id == memberId).firstOrNull;
+    if (member == null) {
+      return;
+    }
     setState(() => _selectedMemberId = member.id);
     if (member.hasLocation) {
       moveToLocation(member.location);
@@ -328,6 +382,12 @@ class _FamilyMapScreenState extends State<FamilyMapScreen>
         _selectedMemberId = null;
       }
     });
+
+    final pendingId = _pendingMemberId;
+    if (pendingId != null && _members.any((m) => m.id == pendingId)) {
+      _pendingMemberId = null;
+      _selectMember(pendingId);
+    }
   }
 
   Future<void> _loadCurrentProfile() async {
@@ -382,7 +442,7 @@ class _FamilyMapScreenState extends State<FamilyMapScreen>
       id: location.uid,
       name: _displayName(location),
       role: _mapRole(location.userType, location.role),
-      battery: 82,
+      source: location,
       subtitle:
           location.formattedAddress ??
           location.coordinateLabel ??
@@ -471,7 +531,7 @@ class _FamilyMapScreenState extends State<FamilyMapScreen>
   Color _markerColorFor(String? userType, String? role) {
     switch (userType) {
       case 'nguoi_lon':
-        return const Color(0xFF17E8E8);
+        return const Color(0xFF00ACB2);
       case 'nguoi_gia':
         return const Color(0xFF34D399);
       case 'tre_em':
@@ -479,7 +539,7 @@ class _FamilyMapScreenState extends State<FamilyMapScreen>
     }
 
     if (role == 'nguoichamsoc') {
-      return const Color(0xFF17E8E8);
+      return const Color(0xFF00ACB2);
     }
     if (role == 'nguoiduocchamsoc') {
       return const Color(0xFF60A5FA);
@@ -551,26 +611,30 @@ class _FamilyMapScreenState extends State<FamilyMapScreen>
   }
 
   void _openMemberDetails(_MapMember member) {
-    if (member.role == _MemberFilter.children) {
-      Navigator.pushNamed(context, AppRoutes.kidManagement);
+    if (member.id == _currentProfile?.uid) {
+      Navigator.pushNamed(context, AppRoutes.profile);
       return;
     }
-
-    if (member.role == _MemberFilter.adults) {
-      Navigator.pushNamed(
-        context,
-        AppRoutes.adultMemberDetail,
-        arguments: _buildMemberTrackingArgs(member),
-      );
-      return;
-    }
-
     Navigator.pushNamed(
       context,
-      AppRoutes.seniorMemberDetail,
-      arguments: _buildMemberTrackingArgs(member),
+      AppRoutes.adultMemberDetail,
+      arguments: MemberTrackingArgs(
+        memberId: member.id,
+        role: _memberRole(member),
+        name: member.name,
+        avatarUrl: member.avatarUrl,
+        phoneNumber: member.source.phone ?? '',
+        location: member.source,
+        zone: MemberTrackingLoader.zoneOf(member.id, member.source),
+      ),
     );
   }
+
+  MemberRole _memberRole(_MapMember member) => switch (member.role) {
+    _MemberFilter.children => MemberRole.child,
+    _MemberFilter.seniors => MemberRole.senior,
+    _MemberFilter.adults || _MemberFilter.all => MemberRole.adult,
+  };
 
   void _openCallOptions(_MapMember member) {
     showRoleCallOptionsSheet(
@@ -578,79 +642,21 @@ class _FamilyMapScreenState extends State<FamilyMapScreen>
       target: CallTargetArgs(
         name: member.name,
         avatarUrl: member.avatarUrl,
-        role: switch (member.role) {
-          _MemberFilter.children => MemberRole.child,
-          _MemberFilter.adults => MemberRole.adult,
-          _MemberFilter.seniors => MemberRole.senior,
-          _MemberFilter.all => MemberRole.child,
-        },
+        role: _memberRole(member),
       ),
     );
   }
 
   void _openMemberChat(_MapMember member) {
-    final normalizedName = member.name.toLowerCase();
-    final thread = ChatThreadArgs.demoThreads.firstWhere(
-      (item) => item.memberName.toLowerCase() == normalizedName,
-      orElse: () => ChatThreadArgs.fallback,
-    );
-    Navigator.pushNamed(context, AppRoutes.chatConversation, arguments: thread);
-  }
-
-  MemberTrackingArgs _buildMemberTrackingArgs(_MapMember member) {
-    final isAdult = member.role == _MemberFilter.adults;
-    return MemberTrackingArgs(
-      role: isAdult ? MemberRole.adult : MemberRole.senior,
-      name: member.name,
-      status: member.subtitle,
-      avatarUrl: member.avatarUrl,
-      phoneNumber: '+1 (555) 0123',
-      relationship: isAdult ? 'Chồng' : 'Mẹ',
-      battery: member.battery,
-      connectionStatus: 'Trực tuyến',
-      deviceName: 'iPhone 13',
-      lastActive: '2 phút trước',
-      timeLabel: '08:42 AM',
-      mapCenter: member.location,
-      routeHistory: member.routeHistory,
-      playbackStartLabel: '08:00 AM',
-      playbackEndLabel: '04:30 PM',
-      totalDistanceLabel: isAdult ? '3.2 km' : '2.4 km',
-      totalDurationLabel: isAdult ? '2h 15m' : '1h 40m',
-      stopCount: isAdult ? 1 : 2,
-      averageSpeedLabel: isAdult ? '2.8 km/h' : '1.9 km/h',
-      timelineItems: isAdult
-          ? const [
-              TrackingTimelineItem(timeLabel: '08:00 AM', title: 'Nhà'),
-              TrackingTimelineItem(timeLabel: '08:30 AM', title: 'Đến trường'),
-              TrackingTimelineItem(
-                timeLabel: '08:35 AM',
-                title: 'Rời khỏi trường',
-              ),
-              TrackingTimelineItem(
-                timeLabel: '12:35 PM',
-                title: 'Ở văn phòng',
-                highlighted: true,
-              ),
-              TrackingTimelineItem(timeLabel: '01:00 PM', title: 'Lái xe'),
-            ]
-          : const [
-              TrackingTimelineItem(timeLabel: '08:00 AM', title: 'Nhà'),
-              TrackingTimelineItem(
-                timeLabel: '09:15 AM',
-                title: 'Công viên gần nhà',
-              ),
-              TrackingTimelineItem(
-                timeLabel: '10:00 AM',
-                title: 'Quán tạp hóa',
-              ),
-              TrackingTimelineItem(
-                timeLabel: '12:35 PM',
-                title: 'Ở nhà',
-                highlighted: true,
-              ),
-              TrackingTimelineItem(timeLabel: '01:00 PM', title: 'Nghỉ ngơi'),
-            ],
+    Navigator.pushNamed(
+      context,
+      AppRoutes.chatConversation,
+      arguments: ChatThreadArgs.forMember(
+        id: member.id,
+        name: member.name,
+        avatarUrl: member.avatarUrl,
+        role: _memberRole(member),
+      ),
     );
   }
 }
@@ -663,6 +669,8 @@ class _MapLayer extends StatelessWidget {
     required this.mapController,
     required this.onMapReady,
     required this.onSelectMember,
+    required this.isLocating,
+    required this.onLocateMe,
   });
 
   final List<_MapMember> members;
@@ -671,6 +679,18 @@ class _MapLayer extends StatelessWidget {
   final MapController mapController;
   final VoidCallback onMapReady;
   final ValueChanged<String> onSelectMember;
+  final bool isLocating;
+  final VoidCallback onLocateMe;
+
+  /// Người ở cùng một chỗ được xếp cạnh nhau để ảnh và tên không đè lên nhau.
+  static Alignment _spreadAlignment(_MapMember member, List<_MapMember> all) {
+    const distance = Distance();
+    final group = all
+        .where((other) => distance(member.location, other.location) < 60)
+        .toList(growable: false);
+    final index = group.indexWhere((other) => other.id == member.id);
+    return Alignment((index - (group.length - 1) / 2) * 1.6, 0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -692,10 +712,7 @@ class _MapLayer extends StatelessWidget {
               onTap: (_, point) {},
             ),
             children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.familyguard.app',
-              ),
+              const AppMapLayer(),
               if (selectedMember != null &&
                   selectedMember!.hasLocation &&
                   selectedMember!.routeHistory.isNotEmpty)
@@ -703,7 +720,7 @@ class _MapLayer extends StatelessWidget {
                   polylines: [
                     Polyline(
                       points: selectedMember!.routeHistory,
-                      color: const Color(0xFF01ADB2),
+                      color: const Color(0xFF00ACB2),
                       strokeWidth: 4,
                       borderColor: Colors.white.withValues(alpha: 0.85),
                       borderStrokeWidth: 1.5,
@@ -717,9 +734,12 @@ class _MapLayer extends StatelessWidget {
                         point: member.location,
                         width: 112,
                         height: 110,
-                        alignment: Alignment.center,
+                        alignment: _spreadAlignment(
+                          member,
+                          membersWithLocation,
+                        ),
                         child: GestureDetector(
-                          onTap: () => onSelectMember(member.name),
+                          onTap: () => onSelectMember(member.id),
                           child: _MemberMarker(
                             name: member.name,
                             avatarUrl: member.avatarUrl,
@@ -738,9 +758,18 @@ class _MapLayer extends StatelessWidget {
           bottom: selectedMember != null ? 286 : 112,
           child: Column(
             children: [
-              _MapActionButton(icon: Icons.gps_fixed, onTap: () {}),
+              _MapActionButton(
+                icon: Icons.gps_fixed,
+                tooltip: 'Vị trí của tôi',
+                isBusy: isLocating,
+                onTap: onLocateMe,
+              ),
               const SizedBox(height: 10),
-              _MapActionButton(icon: Icons.layers_outlined, onTap: () {}),
+              _MapActionButton(
+                icon: Icons.layers_outlined,
+                tooltip: 'Kiểu bản đồ',
+                onTap: () => showMapStylePicker(context),
+              ),
             ],
           ),
         ),
@@ -861,16 +890,14 @@ class _FilterPill extends StatelessWidget {
           height: 36,
           margin: const EdgeInsets.symmetric(horizontal: 1),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFF04D1D4) : Colors.transparent,
+            color: selected ? const Color(0xFF00ACB2) : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
           ),
           alignment: Alignment.center,
           child: Text(
             label,
-            style: GoogleFonts.inter(
-              color: selected
-                  ? const Color(0xFF0F172A)
-                  : const Color(0xFF64748B),
+            style: GoogleFonts.beVietnamPro(
+              color: selected ? Colors.white : const Color(0xFF64748B),
               fontSize: 14,
               fontWeight: FontWeight.w500,
               height: 1,
@@ -938,7 +965,7 @@ class _MemberMarker extends StatelessWidget {
                 ),
                 child: Text(
                   name,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF0F172A),
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -955,10 +982,17 @@ class _MemberMarker extends StatelessWidget {
 }
 
 class _MapActionButton extends StatelessWidget {
-  const _MapActionButton({required this.icon, required this.onTap});
+  const _MapActionButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.isBusy = false,
+  });
 
   final IconData icon;
+  final String tooltip;
   final VoidCallback onTap;
+  final bool isBusy;
 
   @override
   Widget build(BuildContext context) {
@@ -979,7 +1013,17 @@ class _MapActionButton extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(icon, size: 22, color: const Color(0xFF475569)),
+        child: isBusy
+            ? const Padding(
+                padding: EdgeInsets.all(12),
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Icon(
+                icon,
+                size: 22,
+                color: const Color(0xFF475569),
+                semanticLabel: tooltip,
+              ),
       ),
     );
   }
@@ -990,7 +1034,7 @@ class _MapMember {
     required this.id,
     required this.name,
     required this.role,
-    required this.battery,
+    required this.source,
     required this.subtitle,
     required this.distanceLabel,
     required this.activityIcon,
@@ -1005,7 +1049,7 @@ class _MapMember {
   final String id;
   final String name;
   final _MemberFilter role;
-  final int battery;
+  final UserLocation source;
   final String subtitle;
   final String distanceLabel;
   final IconData activityIcon;
@@ -1152,7 +1196,7 @@ class _BottomSheetContent extends StatelessWidget {
                               children: [
                                 Text(
                                   selectedMember.name,
-                                  style: GoogleFonts.inter(
+                                  style: GoogleFonts.beVietnamPro(
                                     fontSize: 24,
                                     fontWeight: FontWeight.w700,
                                     color: const Color(0xFF0F172A),
@@ -1162,7 +1206,7 @@ class _BottomSheetContent extends StatelessWidget {
                                 const SizedBox(height: 6),
                                 Text(
                                   _twoLineSubtitle(selectedMember.subtitle),
-                                  style: GoogleFonts.inter(
+                                  style: GoogleFonts.beVietnamPro(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
                                     color: const Color(0xFF64748B),
@@ -1184,14 +1228,14 @@ class _BottomSheetContent extends StatelessWidget {
                             child: Row(
                               children: [
                                 const Icon(
-                                  Icons.battery_charging_full,
+                                  Icons.battery_std_rounded,
                                   size: 14,
                                   color: Color(0xFF64748B),
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  '${selectedMember.battery}%',
-                                  style: GoogleFonts.inter(
+                                  batteryLabelFor(selectedMember.source.batteryLevel),
+                                  style: GoogleFonts.beVietnamPro(
                                     color: const Color(0xFF334155),
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
@@ -1213,10 +1257,10 @@ class _BottomSheetContent extends StatelessWidget {
                                 onPressed: onViewDetails,
                                 style: ElevatedButton.styleFrom(
                                   elevation: 1,
-                                  backgroundColor: const Color(0xFF01ADB2),
+                                  backgroundColor: const Color(0xFF00ACB2),
                                   foregroundColor: Colors.white,
                                   shape: const StadiumBorder(),
-                                  textStyle: GoogleFonts.inter(
+                                  textStyle: GoogleFonts.beVietnamPro(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -1294,7 +1338,7 @@ class _BottomSheetContent extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: const Color(0xFF17E8E8),
+              color: const Color(0xFF00ACB2),
               width: 2,
               style: BorderStyle.solid,
             ),
@@ -1357,7 +1401,7 @@ class _StatChip extends StatelessWidget {
         children: [
           Text(
             title,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF64748B),
               fontSize: 12,
               fontWeight: FontWeight.w400,
@@ -1367,7 +1411,7 @@ class _StatChip extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             value,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF0F172A),
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -1432,7 +1476,7 @@ class _NavItem extends StatelessWidget {
       width: 56,
       height: 56,
       decoration: BoxDecoration(
-        color: selected ? const Color(0xFF00ACB1) : Colors.white,
+        color: selected ? const Color(0xFF00ACB2) : Colors.white,
         shape: BoxShape.circle,
         boxShadow: selected
             ? const [

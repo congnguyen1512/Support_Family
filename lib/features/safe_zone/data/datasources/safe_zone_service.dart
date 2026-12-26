@@ -31,6 +31,8 @@ class SafeZoneService extends ChangeNotifier {
 
   final List<SafeZone> _zones = [];
   final List<SafeZoneMember> _members = [];
+  final Map<String, int> _toggleCounts = {};
+  final Map<String, Future<SafeZone?>> _pendingToggles = {};
 
   bool _initializing = false;
   bool _initialized = false;
@@ -124,35 +126,69 @@ class SafeZoneService extends ChangeNotifier {
     }
   }
 
-  Future<void> removeZone(String id) async {
+  /// Trả về `true` khi máy chủ đã xóa vùng.
+  Future<bool> removeZone(String id) async {
     try {
       await _deleteSafeZoneUseCase(id);
       _zones.removeWhere((z) => z.id == id);
       _syncZoneIdsOnMembers();
       _lastErrorMessage = null;
       notifyListeners();
+      return true;
     } catch (error) {
       _lastErrorMessage = error.toString();
       notifyListeners();
+      return false;
     }
   }
 
+  /// Bật/tắt vùng: giao diện đổi ngay, rồi mới lưu lên máy chủ. Khi bấm liên
+  /// tục, các lần lưu đi lần lượt và chỉ kết quả của lần bấm cuối được giữ.
   Future<void> toggleZone(String id) async {
-    final idx = _zones.indexWhere((z) => z.id == id);
-    if (idx < 0) {
+    final current = getZone(id);
+    if (current == null) {
       return;
     }
 
-    final current = _zones[idx];
-    final optimistic = current.copyWith(isActive: !current.isActive);
-    _zones[idx] = optimistic;
-    notifyListeners();
+    final target = current.copyWith(isActive: !current.isActive);
+    final toggle = _toggleCounts[id] = (_toggleCounts[id] ?? 0) + 1;
+    _replaceZone(target);
 
-    final updated = await updateZone(optimistic);
-    if (updated == null) {
-      _zones[idx] = current;
-      notifyListeners();
+    final previous = _pendingToggles[id];
+    final request = _saveToggle(target, after: previous);
+    _pendingToggles[id] = request;
+    final saved = await request;
+
+    if (_toggleCounts[id] != toggle) {
+      return;
     }
+    _toggleCounts.remove(id);
+    unawaited(_pendingToggles.remove(id));
+    if (saved != null) {
+      _replaceZone(saved);
+    } else {
+      // Không lưu được thì lấy lại trạng thái thật từ máy chủ.
+      _replaceZone(current);
+      await refresh();
+    }
+  }
+
+  Future<SafeZone?> _saveToggle(SafeZone zone, {Future<SafeZone?>? after}) async {
+    await after;
+    try {
+      return await _updateSafeZoneUseCase(_normalizeZone(zone));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _replaceZone(SafeZone zone) {
+    final idx = _zones.indexWhere((z) => z.id == zone.id);
+    if (idx < 0) {
+      return;
+    }
+    _zones[idx] = zone;
+    notifyListeners();
   }
 
   SafeZoneMember? getMember(String id) {

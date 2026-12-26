@@ -19,7 +19,7 @@ class SeniorHomeQuickActionsDesign extends StatelessWidget {
       children: [
         Text(
           'Ti\u1EC7n \u00EDch nhanh',
-          style: GoogleFonts.lexend(
+          style: GoogleFonts.beVietnamPro(
             color: SeniorHomePalette.primaryDark,
             fontSize: 20,
             fontWeight: FontWeight.w700,
@@ -78,7 +78,7 @@ class SeniorHomeQuickActionsDesign extends StatelessWidget {
                       const Spacer(),
                       Text(
                         action.title,
-                        style: GoogleFonts.lexend(
+                        style: GoogleFonts.beVietnamPro(
                           color: SeniorHomePalette.text,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,

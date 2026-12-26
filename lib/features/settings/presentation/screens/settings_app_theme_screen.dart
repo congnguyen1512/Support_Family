@@ -1,4 +1,5 @@
 import 'package:family_guard/core/constants/app_routes.dart';
+import 'package:family_guard/core/storage/user_preferences.dart';
 import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/core/widgets/app_flow_bottom_nav.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,44 @@ class SettingsAppThemeScreen extends StatefulWidget {
 
 class _SettingsAppThemeScreenState extends State<SettingsAppThemeScreen> {
   String selectedTheme = 'Biển sáng';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTheme();
+  }
+
+  Future<void> _loadTheme() async {
+    final prefs = UserPreferences.instance;
+    await prefs.load();
+    if (mounted) {
+      setState(() {
+        selectedTheme = prefs.text(PrefKeys.theme, fallback: selectedTheme);
+      });
+    }
+  }
+
+  Future<void> _saveTheme() async {
+    final saved = await UserPreferences.instance.set(
+      PrefKeys.theme,
+      selectedTheme,
+    );
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            saved
+                ? 'Đã lưu lựa chọn $selectedTheme.'
+                : 'Chưa lưu được. Vui lòng thử lại.',
+          ),
+        ),
+      );
+  }
 
   final List<_ThemePreset> presets = const [
     _ThemePreset(
@@ -59,73 +98,68 @@ class _SettingsAppThemeScreenState extends State<SettingsAppThemeScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppBackHeaderBar(
-                    title: 'Màu Sắc Ứng Dụng',
-                    onBack: () => Navigator.maybePop(context),
-                    padding: EdgeInsets.zero,
-                    titleFontSize: 20,
-                  ),
-                  const SizedBox(height: 24),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text(
-                      'Chọn một bảng màu gần với phong cách Support Family. Thiết kế hiện tại sẽ giữ nguyên cấu trúc, chỉ thay đổi sắc độ nhấn.',
-                      style: GoogleFonts.beVietnamPro(
-                        color: const Color(0xFF638888),
-                        fontSize: 13,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  ...presets.map(
-                    (preset) => Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: _ThemeOptionCard(
-                        preset: preset,
-                        selected: selectedTheme == preset.name,
-                        onTap: () =>
-                            setState(() => selectedTheme = preset.name),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  InkWell(
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Đã chọn giao diện $selectedTheme.',
+            Column(
+              children: [
+                AppBackHeaderBar(
+                  title: 'Màu sắc ứng dụng',
+                  onBack: () => Navigator.maybePop(context),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            'Chọn bảng màu bạn thích. Lựa chọn được lưu lại, việc đổi màu toàn bộ app sẽ có trong bản sau.',
+                            style: GoogleFonts.beVietnamPro(
+                              color: const Color(0xFF638888),
+                              fontSize: 13,
+                              height: 1.5,
+                            ),
                           ),
                         ),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(24),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF17E8E8),
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'Áp dụng',
-                        style: GoogleFonts.inter(
-                          color: const Color(0xFF111818),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                        const SizedBox(height: 20),
+                        ...presets.map(
+                          (preset) => Padding(
+                            padding: const EdgeInsets.only(bottom: 14),
+                            child: _ThemeOptionCard(
+                              preset: preset,
+                              selected: selectedTheme == preset.name,
+                              onTap: () =>
+                                  setState(() => selectedTheme = preset.name),
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 10),
+                        InkWell(
+                          onTap: _saveTheme,
+                          borderRadius: BorderRadius.circular(24),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF00ACB2),
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              'Lưu lựa chọn',
+                              style: GoogleFonts.beVietnamPro(
+                                color: const Color(0xFF111818),
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
             Positioned(
               left: 0,
@@ -187,7 +221,7 @@ class _ThemeOptionCard extends StatelessWidget {
                 children: [
                   Text(
                     preset.name,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.beVietnamPro(
                       color: const Color(0xFF111818),
                       fontSize: 18,
                       fontWeight: FontWeight.w700,

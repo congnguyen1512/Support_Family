@@ -61,8 +61,12 @@ class _CreateReminderScreenState extends State<CreateReminderScreen> {
   final TextEditingController _titleController = TextEditingController();
   TimeOfDay _selectedTime = const TimeOfDay(hour: 8, minute: 0);
   String _selectedRepeat = 'Mỗi ngày';
+
+  /// Các thứ đã chọn, 1 = thứ Hai … 7 = Chủ nhật.
+  List<int> _selectedWeekdays = const [];
   String? _targetMemberId;
   String? _targetMemberName;
+  String? _voicePath;
   bool _isSubmitting = false;
   bool _didInitArgs = false;
 
@@ -228,7 +232,7 @@ class _CreateReminderScreenState extends State<CreateReminderScreen> {
             Text(
               type.label,
               style: AppTextStyles.labelMedium.copyWith(
-                color: isSelected ? AppColors.primaryDark : AppColors.textMuted,
+                color: isSelected ? AppColors.primaryDark : AppColors.textSecondary,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
@@ -252,7 +256,7 @@ class _CreateReminderScreenState extends State<CreateReminderScreen> {
         const SizedBox(height: AppDimens.spacing8),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.inputBackground,
+            color: AppColors.surface,
             borderRadius: AppDimens.borderRadiusLarge,
             border: Border.all(color: AppColors.inputBorder),
           ),
@@ -262,6 +266,7 @@ class _CreateReminderScreenState extends State<CreateReminderScreen> {
               color: AppColors.textDark,
             ),
             decoration: InputDecoration(
+              filled: false,
               hintText: 'Nhập tiêu đề nhắc nhở',
               hintStyle: AppTextStyles.bodyMedium.copyWith(
                 color: AppColors.textHint,
@@ -302,7 +307,7 @@ class _CreateReminderScreenState extends State<CreateReminderScreen> {
               vertical: AppDimens.spacing14,
             ),
             decoration: BoxDecoration(
-              color: AppColors.inputBackground,
+              color: AppColors.surface,
               borderRadius: AppDimens.borderRadiusLarge,
               border: Border.all(color: AppColors.inputBorder),
             ),
@@ -355,7 +360,7 @@ class _CreateReminderScreenState extends State<CreateReminderScreen> {
               vertical: AppDimens.spacing14,
             ),
             decoration: BoxDecoration(
-              color: AppColors.inputBackground,
+              color: AppColors.surface,
               borderRadius: AppDimens.borderRadiusLarge,
               border: Border.all(color: AppColors.inputBorder),
             ),
@@ -390,7 +395,15 @@ class _CreateReminderScreenState extends State<CreateReminderScreen> {
   /// Section: Ghi âm giọng nói
   Widget _buildVoiceRecordingSection() {
     return GestureDetector(
-      onTap: () => Navigator.pushNamed(context, AppRoutes.voiceRecording),
+      onTap: () async {
+        final path = await Navigator.pushNamed(
+          context,
+          AppRoutes.voiceRecording,
+        );
+        if (path is String && mounted) {
+          setState(() => _voicePath = path);
+        }
+      },
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
@@ -408,8 +421,10 @@ class _CreateReminderScreenState extends State<CreateReminderScreen> {
                 color: AppColors.primary.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.mic_none_rounded,
+              child: Icon(
+                _voicePath == null
+                    ? Icons.mic_none_rounded
+                    : Icons.check_rounded,
                 size: 28,
                 color: AppColors.primary,
               ),
@@ -417,7 +432,9 @@ class _CreateReminderScreenState extends State<CreateReminderScreen> {
             const SizedBox(height: AppDimens.spacing12),
             // Description text
             Text(
-              'Nhấn để ghi âm nhắc nhở bằng giọng nói',
+              _voicePath == null
+                  ? 'Nhấn để ghi âm nhắc nhở bằng giọng nói'
+                  : 'Đã có ghi âm. Nhấn để ghi lại',
               textAlign: TextAlign.center,
               style: AppTextStyles.bodySmall.copyWith(
                 color: AppColors.textMuted,
@@ -466,6 +483,11 @@ class _CreateReminderScreenState extends State<CreateReminderScreen> {
       if (result != null && result is Map) {
         setState(() {
           _selectedRepeat = result['mode'] as String? ?? _selectedRepeat;
+          // Màn chọn lặp lại đánh số từ 0 = thứ Hai.
+          _selectedWeekdays = [
+            for (final day in result['days'] as List? ?? const [])
+              if (day is int) day + 1,
+          ];
         });
       }
     });
@@ -507,7 +529,11 @@ class _CreateReminderScreenState extends State<CreateReminderScreen> {
         reminderTime: timeStr,
         category: _selectedTypeId,
         scheduleType: scheduleType,
+        weekdays: scheduleType == 'weekly' || scheduleType == 'custom'
+            ? _selectedWeekdays
+            : const [],
         memberUid: _targetMemberId,
+        voiceUrl: _voicePath,
       );
 
       if (!mounted) return;

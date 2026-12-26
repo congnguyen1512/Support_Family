@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:family_guard/core/utils/responsive/responsive.dart';
 import 'package:family_guard/core/theme/theme.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/core/di/app_dependencies.dart';
+import 'package:family_guard/features/tracking/data/datasources/health_tracking_remote_data_source.dart';
+import 'package:family_guard/features/tracking/data/models/health_activity_log_model.dart';
 
 class HistoryStatisticsScreen extends StatefulWidget {
   const HistoryStatisticsScreen({super.key});
@@ -12,17 +14,26 @@ class HistoryStatisticsScreen extends StatefulWidget {
 }
 
 class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
-  List<String> _members = ['Bà Lan', 'Ông Hùng', 'Bé Bo'];
+  static final _dataSource = HealthTrackingRemoteDataSourceImpl();
+
+  /// Người thân đã liên kết và chính mình.
+  List<({String? uid, String name})> _members = const [
+    (uid: null, name: 'Tôi'),
+  ];
+  List<HealthActivityLogModel> _logs = const [];
+  bool _loading = true;
+  String? _error;
+  int _request = 0;
+
   static const _months = [
     'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4',
     'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8',
     'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12',
   ];
 
-  late String selectedMember;
+  late ({String? uid, String name}) selectedMember;
   late int _selectedMonthIndex;
   late int _selectedYear;
-  late int currentDay;
 
   String get selectedMonth => '${_months[_selectedMonthIndex]}, $_selectedYear';
 
@@ -32,28 +43,66 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
     final now = DateTime.now();
     _selectedMonthIndex = now.month - 1;
     _selectedYear = now.year;
-    currentDay = now.day;
     selectedMember = _members.first;
     _loadRealMembers();
   }
 
   Future<void> _loadRealMembers() async {
     try {
-      final relationships = await AppDependencies.instance.getRelationshipsUseCase();
-      final names = relationships
-          .map((r) => r.relationUser?.name.trim())
-          .whereType<String>()
-          .where((n) => n.isNotEmpty)
-          .toSet()
-          .toList();
-      if (names.isNotEmpty && mounted) {
+      final relationships = await AppDependencies.instance
+          .getRelationshipsUseCase();
+      final members = <({String? uid, String name})>[
+        for (final item in relationships)
+          if (item.processing == 'xacnhan' &&
+              (item.relationUser?.name.trim() ?? '').isNotEmpty)
+            (uid: item.relationId, name: item.relationUser!.name.trim()),
+        (uid: null, name: 'Tôi'),
+      ];
+      if (mounted) {
         setState(() {
-          _members = names;
-          selectedMember = names.first;
+          _members = members;
+          selectedMember = members.first;
         });
       }
-    } catch (_) {}
+    } catch (error) {
+      debugPrint('Không tải được danh sách thành viên: $error');
+    }
+    await _loadMonth();
   }
+
+  Future<void> _loadMonth() async {
+    if (!mounted) {
+      return;
+    }
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    List<HealthActivityLogModel> logs = const [];
+    String? failure;
+    try {
+      logs = await _dataSource.getMonth(
+        memberUid: selectedMember.uid,
+        year: _selectedYear,
+        month: _selectedMonthIndex + 1,
+      );
+    } catch (error) {
+      debugPrint('Không tải được thống kê: $error');
+      failure = 'Không tải được thống kê.';
+    }
+    // Bỏ kết quả cũ nếu đã chọn tháng hoặc người khác.
+    if (mounted && request == _request) {
+      setState(() {
+        _logs = logs;
+        _error = failure;
+        _loading = false;
+      });
+    }
+  }
+
+  int _count(String status) =>
+      _logs.where((log) => log.status == status).length;
 
   @override
   Widget build(BuildContext context) {
@@ -91,39 +140,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
   }
 
   Widget _buildHeader() {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.only(
-        top: 24,
-        left: 16,
-        right: 16,
-        bottom: 8,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          AppBackButton(
-            onPressed: () => Navigator.maybePop(context),
-          ),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(right: 40),
-              child: Text(
-                'Lịch sử & Thống kê',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Color(0xFF0C1D1A),
-                  fontSize: ResponsiveHelper.sp(context, 18),
-                  fontFamily: 'Lexend',
-                  fontWeight: FontWeight.w700,
-                  height: 1.56,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return const AppBackHeaderBar(title: 'Lịch sử & Thống kê');
   }
 
   Widget _buildFilters() {
@@ -161,7 +178,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
                       radius: 16,
                       backgroundColor: AppColors.primary.withValues(alpha: 0.15),
                       child: Text(
-                        selectedMember.isNotEmpty ? selectedMember[0] : 'U',
+                        selectedMember.name.characters.first.toUpperCase(),
                         style: const TextStyle(
                           color: AppColors.primary,
                           fontWeight: FontWeight.bold,
@@ -172,11 +189,13 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        selectedMember,
+                        selectedMember.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: Color(0xFF0C1D1A),
                           fontSize: ResponsiveHelper.sp(context, 14),
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontWeight: FontWeight.w500,
                           height: 1.43,
                         ),
@@ -229,7 +248,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
                     style: TextStyle(
                       color: Color(0xFF0C1D1A),
                       fontSize: ResponsiveHelper.sp(context, 14),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w500,
                       height: 1.43,
                     ),
@@ -257,7 +276,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
             const Text(
               'Chọn thành viên',
               style: TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
                 color: Color(0xFF0C1D1A),
@@ -270,18 +289,18 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
                     ? AppColors.primary
                     : const Color(0xFFE5E7EB),
                 child: Text(
-                  m[0],
+                  m.name.characters.first.toUpperCase(),
                   style: TextStyle(
                     color: m == selectedMember ? Colors.white : const Color(0xFF6B7280),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
               title: Text(
-                m,
+                m.name,
                 style: TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: m == selectedMember ? FontWeight.w700 : FontWeight.w400,
                   color: const Color(0xFF0C1D1A),
                 ),
@@ -292,6 +311,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
               onTap: () {
                 setState(() => selectedMember = m);
                 Navigator.pop(context);
+                _loadMonth();
               },
             )),
             const SizedBox(height: 16),
@@ -326,7 +346,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
                     Text(
                       '$tempYear',
                       style: const TextStyle(
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontWeight: FontWeight.w700,
                         fontSize: 18,
                         color: Color(0xFF0C1D1A),
@@ -365,7 +385,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
                         child: Text(
                           'Th ${i + 1}',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontWeight: isSel ? FontWeight.w700 : FontWeight.w400,
                             fontSize: 13,
                             color: isSel ? Colors.white : const Color(0xFF0C1D1A),
@@ -386,6 +406,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
                         _selectedYear = tempYear;
                       });
                       Navigator.pop(ctx);
+                      _loadMonth();
                     },
                     child: const Text('Xác nhận'),
                   ),
@@ -399,6 +420,10 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
   }
 
   Widget _buildStatisticsGrid() {
+    final onTime = _count('completed');
+    final late = _count('late');
+    final missed = _count('missed');
+    final total = onTime + late + missed;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.horizontalPadding(context)),
@@ -409,7 +434,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
               Expanded(
                 child: _buildStatCard(
                   'Hoàn thành',
-                  '45',
+                  '${onTime + late}',
                   Icons.check_circle,
                   const Color(0xFFDCFCE7),
                   const Color(0xFF22C55E),
@@ -419,7 +444,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
               Expanded(
                 child: _buildStatCard(
                   'Bỏ lỡ',
-                  '3',
+                  '$missed',
                   Icons.cancel,
                   const Color(0xFFFEE2E2),
                   const Color(0xFFEF4444),
@@ -433,7 +458,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
               Expanded(
                 child: _buildStatCard(
                   'Đúng giờ',
-                  '92%',
+                  total == 0 ? '--' : '${(onTime * 100 / total).round()}%',
                   Icons.access_time,
                   const Color(0xFFDBEAFE),
                   const Color(0xFF3B82F6),
@@ -442,8 +467,8 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: _buildStatCard(
-                  'Trung bình',
-                  '08:15',
+                  'Làm trễ',
+                  '$late',
                   Icons.schedule,
                   const Color(0xFFFEF9C3),
                   const Color(0xFFEAB308),
@@ -488,7 +513,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
                 style: TextStyle(
                   color: Color(0xFF6B7280),
                   fontSize: ResponsiveHelper.sp(context, 12),
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: FontWeight.w500,
                   height: 1.33,
                 ),
@@ -514,9 +539,9 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
           Text(
             value,
             style: TextStyle(
-              color: value == '08:15' ? const Color(0xFF1F2937) : const Color(0xFF0C1D1A),
+              color: const Color(0xFF0C1D1A),
               fontSize: ResponsiveHelper.sp(context, 24),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w700,
               height: 1.33,
             ),
@@ -559,7 +584,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
                 style: TextStyle(
                   color: Color(0xFF0C1D1A),
                   fontSize: ResponsiveHelper.sp(context, 14),
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: FontWeight.w700,
                   height: 1.43,
                 ),
@@ -576,6 +601,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
                           _selectedMonthIndex--;
                         }
                       });
+                      _loadMonth();
                     },
                     child: Icon(
                       Icons.chevron_left,
@@ -594,6 +620,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
                           _selectedMonthIndex++;
                         }
                       });
+                      _loadMonth();
                     },
                     child: Icon(
                       Icons.chevron_right,
@@ -625,7 +652,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
           style: TextStyle(
             color: Color(0xFF9CA3AF),
             fontSize: ResponsiveHelper.sp(context, 10),
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
             fontWeight: FontWeight.w700,
             height: 1.50,
           ),
@@ -634,158 +661,137 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
     );
   }
 
+  static Color _statusColor(String status) => switch (status) {
+    'completed' => const Color(0xFF22C55E),
+    'late' => const Color(0xFFEAB308),
+    _ => const Color(0xFFEF4444),
+  };
+
   Widget _buildCalendarDays() {
+    final first = DateTime(_selectedYear, _selectedMonthIndex + 1);
+    final leading = first.weekday - 1;
+    final dayCount = DateUtils.getDaysInMonth(first.year, first.month);
+    final today = DateTime.now();
     return Column(
       children: [
-        _buildCalendarRow([26, 27, 28, 29, 30, 1, 2], [false, false, false, false, false, true, true]),
-        const SizedBox(height: 12),
-        _buildCalendarRow([3, 4, 5, 6, 7, 8, 9], [true, true, true, true, true, true, true], [
-          [const Color(0xFF22C55E)],
-          [const Color(0xFF22C55E), const Color(0xFFEF4444)],
-          [const Color(0xFF22C55E), const Color(0xFFEAB308)],
-          [],
-          [],
-          [],
-          [],
-        ]),
-        const SizedBox(height: 12),
-        _buildCalendarRow([10, 11, 12, 13, 14, 15, 0], [true, true, true, true, true, true, false]),
+        for (var cell = 0; cell < leading + dayCount; cell += 7)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                for (var offset = 0; offset < 7; offset++)
+                  Expanded(
+                    child: _buildDay(
+                      cell + offset - leading + 1,
+                      dayCount,
+                      DateUtils.isSameMonth(first, today) ? today.day : 0,
+                    ),
+                  ),
+              ],
+            ),
+          ),
       ],
     );
   }
 
-  Widget _buildCalendarRow(List<int> days, List<bool> isCurrentMonth, [List<List<Color>>? indicators]) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: List.generate(7, (index) {
-        final day = days[index];
-        final isCurrent = isCurrentMonth[index];
-        final isSelected = day == currentDay && isCurrent;
-        final dayIndicators = indicators != null && index < indicators.length ? indicators[index] : <Color>[];
-
-        return Expanded(
-          child: Container(
+  Widget _buildDay(int day, int dayCount, int today) {
+    if (day < 1 || day > dayCount) {
+      return const SizedBox(height: 38);
+    }
+    final statuses = {
+      for (final log in _logs)
+        if (log.scheduledAt.day == day && log.status != 'pending') log.status,
+    };
+    final isToday = day == today;
+    return SizedBox(
+      height: 38,
+      child: Column(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
             alignment: Alignment.center,
-            child: day == 0 
-              ? Text(
-                  '...',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Color(0xFF0C1D1A),
-                    fontSize: ResponsiveHelper.sp(context, 14),
-                    fontFamily: 'Lexend',
-                    fontWeight: FontWeight.w500,
-                    height: 1.43,
-                  ),
-                )
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: isSelected ? 28 : null,
-                      height: isSelected ? 28 : null,
-                      decoration: isSelected ? ShapeDecoration(
-                        color: AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(9999),
-                        ),
-                        shadows: const [
-                          BoxShadow(
-                            color: Color(0x0C000000),
-                            blurRadius: 2,
-                            offset: Offset(0, 1),
-                            spreadRadius: 0,
-                          ),
-                        ],
-                      ) : null,
-                      alignment: Alignment.center,
-                      child: Text(
-                        day.toString(),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: isSelected 
-                            ? Colors.white
-                            : isCurrent 
-                              ? const Color(0xFF0C1D1A)
-                              : const Color(0xFFD1D5DB),
-                          fontSize: ResponsiveHelper.sp(context, 14),
-                          fontFamily: 'Lexend',
-                          fontWeight: isCurrent ? FontWeight.w500 : FontWeight.w400,
-                          height: 1.43,
-                        ),
-                      ),
-                    ),
-                    if (dayIndicators.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: dayIndicators.map((color) => Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 1),
-                          child: Container(
-                            width: 4,
-                            height: 4,
-                            decoration: ShapeDecoration(
-                              color: color,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(9999),
-                              ),
-                            ),
-                          ),
-                        )).toList(),
-                      ),
-                    ],
-                  ],
-                ),
+            decoration: isToday
+                ? const BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                  )
+                : null,
+            child: Text(
+              '$day',
+              style: TextStyle(
+                color: isToday ? Colors.white : const Color(0xFF0C1D1A),
+                fontSize: ResponsiveHelper.sp(context, 14),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
-        );
-      }),
+          const SizedBox(height: 3),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final status in ['completed', 'late', 'missed'])
+                if (statuses.contains(status))
+                  Container(
+                    width: 5,
+                    height: 5,
+                    margin: const EdgeInsets.symmetric(horizontal: 1),
+                    decoration: BoxDecoration(
+                      color: _statusColor(status),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildRecentActivity() {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 48),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 48),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Hoạt động gần đây',
+            'Hoạt động trong tháng',
             style: TextStyle(
-              color: Color(0xFF0C1D1A),
+              color: const Color(0xFF0C1D1A),
               fontSize: ResponsiveHelper.sp(context, 16),
-              fontFamily: 'Lexend',
               fontWeight: FontWeight.w700,
-              height: 1.50,
             ),
           ),
           const SizedBox(height: 16),
-          _buildActivityItem(
-            'Uống thuốc huyết áp',
-            '08:00 • Hôm nay',
-            'Hoàn thành',
-            const Color(0xFF22C55E),
-            const Color(0xFFDCFCE7),
-            const Color(0xFF15803D),
-          ),
-          const SizedBox(height: 12),
-          _buildActivityItem(
-            'Ăn sáng',
-            '07:00 • Hôm nay',
-            'Hoàn thành',
-            const Color(0xFF22C55E),
-            const Color(0xFFDCFCE7),
-            const Color(0xFF15803D),
-          ),
-          const SizedBox(height: 12),
-          _buildActivityItem(
-            'Đo huyết áp',
-            '16:00 • Hôm qua',
-            'Bỏ lỡ',
-            const Color(0xFFEF4444),
-            const Color(0xFFFEE2E2),
-            const Color(0xFFB91C1C),
-          ),
+          if (_loading)
+            const Center(child: CircularProgressIndicator())
+          else if (_error != null)
+            Row(
+              children: [
+                Expanded(child: Text(_error!)),
+                TextButton(onPressed: _loadMonth, child: const Text('Thử lại')),
+              ],
+            )
+          else if (_logs.isEmpty)
+            const Text('Chưa có lần nhắc nào trong tháng này.'),
+          for (final log in _logs.take(20)) ...[
+            _buildActivityItem(
+              log.title,
+              '${'${log.scheduledAt.hour}'.padLeft(2, '0')}:'
+                  '${'${log.scheduledAt.minute}'.padLeft(2, '0')} • '
+                  '${log.scheduledAt.day}/${log.scheduledAt.month}',
+              switch (log.status) {
+                'completed' => 'Hoàn thành',
+                'late' => 'Làm trễ',
+                'missed' => 'Bỏ lỡ',
+                _ => 'Đang chờ',
+              },
+              _statusColor(log.status),
+              _statusColor(log.status).withValues(alpha: 0.12),
+              const Color(0xFF334155),
+            ),
+            const SizedBox(height: 12),
+          ],
         ],
       ),
     );
@@ -806,8 +812,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
         color: Colors.white,
         shape: RoundedRectangleBorder(
           side: BorderSide(
-            width: 4,
-            color: borderColor,
+            color: borderColor.withValues(alpha: 0.25),
           ),
           borderRadius: BorderRadius.circular(24),
         ),
@@ -832,8 +837,8 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
                   style: TextStyle(
                     color: Color(0xFF0C1D1A),
                     fontSize: ResponsiveHelper.sp(context, 14),
-                    fontFamily: 'Lexend',
-                    fontWeight: FontWeight.w400,
+                    fontFamily: 'BeVietnamPro',
+                    fontWeight: FontWeight.w600,
                     height: 1.43,
                   ),
                 ),
@@ -842,7 +847,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
                   style: TextStyle(
                     color: Color(0xFF6B7280),
                     fontSize: ResponsiveHelper.sp(context, 12),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w400,
                     height: 1.33,
                   ),
@@ -863,7 +868,7 @@ class _HistoryStatisticsScreenState extends State<HistoryStatisticsScreen> {
               style: TextStyle(
                 color: statusTextColor,
                 fontSize: ResponsiveHelper.sp(context, 10),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w700,
                 height: 1.50,
               ),

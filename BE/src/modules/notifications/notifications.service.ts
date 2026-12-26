@@ -83,14 +83,21 @@ export class NotificationsService {
     });
   }
 
-  async createFallAlert(
+  /** `sos`: nguoi than tu bam nut. `fall`: may phat hien te nga. */
+  async createEmergencyAlert(
+    kind: 'fall' | 'sos',
     uid: string,
     locationSnapshot?: {
       latitude?: number | null;
       longitude?: number | null;
     },
   ) {
-    const seniorName = await this.getUserDisplayName(uid);
+    const memberName = await this.getUserDisplayName(uid);
+    const title = kind === 'sos' ? 'SOS khẩn cấp' : 'Cảnh báo té ngã';
+    const describe = (relation: string) =>
+      kind === 'sos'
+        ? `${memberName}(${relation}) vừa bấm nút SOS và cần giúp đỡ. Hãy liên lạc ngay.`
+        : `${memberName}(${relation}) vừa được phát hiện té ngã. Vui lòng kiểm tra ngay vị trí hiện tại.`;
 
     const { data: relationships, error } = await supabaseAdmin
       .from('relationship')
@@ -136,8 +143,8 @@ export class NotificationsService {
         .insert({
           uid: recipient.recipientUid,
           relationship_id: recipient.relationshipId,
-          title: 'Cảnh báo té ngã',
-          content: `${seniorName}(${recipient.relationLabel}) vừa được phát hiện té ngã. Vui lòng kiểm tra ngay vị trí hiện tại.`,
+          title,
+          content: describe(recipient.relationLabel),
           processing: 'done',
           fall_latitude: locationSnapshot?.latitude ?? null,
           fall_longitude: locationSnapshot?.longitude ?? null,
@@ -154,15 +161,15 @@ export class NotificationsService {
       try {
         await this.pushDeliveryService.sendToUser({
           uid: recipient.recipientUid,
-          title: 'Cảnh báo té ngã',
-          body: `${seniorName}(${recipient.relationLabel}) vừa được phát hiện té ngã. Vui lòng kiểm tra ngay vị trí hiện tại.`,
+          title,
+          body: describe(recipient.relationLabel),
           data: {
-            type: 'fall_alert',
+            type: kind === 'sos' ? 'sos_alert' : 'fall_alert',
             notification_id: String(notification.id),
           },
         });
       } catch (error) {
-        console.error('Không thể gửi push té ngã', error);
+        console.error('Không thể gửi push khẩn cấp', error);
       }
     }
 

@@ -44,7 +44,7 @@ class AppEmptyState extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: GoogleFonts.publicSans(
+            style: GoogleFonts.beVietnamPro(
               color: AppColors.borderDark,
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -55,7 +55,7 @@ class AppEmptyState extends StatelessWidget {
             Text(
               description!,
               textAlign: TextAlign.center,
-              style: GoogleFonts.publicSans(
+              style: GoogleFonts.beVietnamPro(
                 color: AppColors.textMuted,
                 fontSize: 14,
                 fontWeight: FontWeight.w400,

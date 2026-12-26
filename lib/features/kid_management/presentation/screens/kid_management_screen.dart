@@ -1,5 +1,5 @@
 import 'package:family_guard/features/kid_management/presentation/screens/kid_automation_screen.dart';
-import 'package:family_guard/features/kid_management/presentation/screens/kid_device_control_screen.dart';
+import 'package:family_guard/features/kid_management/presentation/screens/kid_device_picker_screen.dart';
 import 'package:family_guard/features/kid_management/presentation/screens/kid_habit_screen.dart';
 import 'package:family_guard/features/kid_management/presentation/screens/kid_safety_screen.dart';
 import 'package:family_guard/features/kid_management/presentation/screens/kid_time_screen.dart';
@@ -101,7 +101,7 @@ class KidManagementScreen extends StatelessWidget {
                           description: 'Gọi, nhắn tin,...',
                           icon: Icons.chat_bubble_outline_rounded,
                           iconBackground: const Color(0x33BDEBEC),
-                          iconColor: const Color(0xFF01ADB2),
+                          iconColor: const Color(0xFF00ACB2),
                           onTap: () => openChatList(context),
                         ),
                         KidHubCard(
@@ -112,7 +112,7 @@ class KidManagementScreen extends StatelessWidget {
                           iconColor: const Color(0xFF475569),
                           onTap: () => pushKidScreen(
                             context,
-                            const KidDeviceControlScreen(),
+                            const KidDevicePickerScreen(),
                           ),
                         ),
                         KidHubCard(

@@ -21,7 +21,7 @@ class AppColors {
   static const Color card             = Color(0xFFFFFFFF);
   static const Color cardBackground   = Color(0xFFFFFFFF);
   static const Color selectedCardBg   = Color(0xFFE8F8F7);
-  static const Color inputBackground  = Color(0xFFF5F5F5);
+  static const Color inputBackground  = Color(0xFFF4F9F9);
 
   // ── TEXT ─────────────────────────────────────────
   static const Color textDark         = Color(0xFF0C1D1A);
@@ -48,7 +48,7 @@ class AppColors {
 
   // ── SHADOW ───────────────────────────────────────
   static const Color shadow           = Color(0xFF000000);
-  static const Color shadowPrimary    = Color(0xFF00ACB2);
+  static const Color shadowPrimary    = Color(0x2600ACB2);
 
   // ── ICON BACKGROUNDS ─────────────────────────────
   static const Color iconBgTeal       = Color(0xFFE8F8F7);

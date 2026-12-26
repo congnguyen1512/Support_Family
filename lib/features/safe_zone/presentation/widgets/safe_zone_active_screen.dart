@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:family_guard/core/utils/responsive/responsive.dart';
@@ -29,12 +30,14 @@ class SafeZoneMemberScreen extends StatefulWidget {
 class _SafeZoneMemberScreenState extends State<SafeZoneMemberScreen> {
   List<SafeZone> get _zones => SafeZoneProvider.of(context).getZonesForMember(widget.member['id']);
 
+  int get _activeZoneCount => _zones.where((zone) => zone.isActive).length;
+
   // ── toast ──────────────────────────────────────────────────────
   void _toast(String msg) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(msg, style: const TextStyle(fontFamily: 'Lexend', color: Colors.white)),
+        content: Text(msg, style: const TextStyle(fontFamily: 'BeVietnamPro', color: Colors.white)),
         backgroundColor: const Color(0xFF00ACB2),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -52,9 +55,16 @@ class _SafeZoneMemberScreenState extends State<SafeZoneMemberScreen> {
       content: 'Bạn có chắc muốn xóa "${zone.name}"?',
       confirmText: 'Xóa',
       icon: Icons.delete_outline_rounded,
-      onConfirm: () {
-        SafeZoneProvider.read(context).removeZone(zone.id);
-        _toast('Đã xóa "${zone.name}"');
+      onConfirm: () async {
+        final deleted = await SafeZoneProvider.read(
+          context,
+        ).removeZone(zone.id);
+        if (!mounted) return;
+        _toast(
+          deleted
+              ? 'Đã xóa "${zone.name}"'
+              : 'Chưa xóa được "${zone.name}". Vui lòng thử lại.',
+        );
       },
     );
   }
@@ -79,14 +89,14 @@ class _SafeZoneMemberScreenState extends State<SafeZoneMemberScreen> {
             isActive: true,
             recipientIds: [widget.member['id']],
           ));
-          _toast('Đã thêm "$name"');
           if (!mounted) {
             return;
           }
           if (created == null) {
-            _toast(service.lastErrorMessage ?? 'Không tạo được vùng an toàn');
+            _toast('Không tạo được vùng an toàn. Vui lòng thử lại.');
             return;
           }
+          _toast('Đã thêm "$name"');
         },
       ),
     );
@@ -100,15 +110,22 @@ class _SafeZoneMemberScreenState extends State<SafeZoneMemberScreen> {
       backgroundColor: Colors.transparent,
       builder: (_) => _EditZoneSheet(
         zone: zone,
-        onSave: (name, lat, lng, radius, address) {
-          SafeZoneProvider.read(context).updateZone(zone.copyWith(
+        onSave: (name, lat, lng, radius, address) async {
+          final updated = await SafeZoneProvider.read(
+            context,
+          ).updateZone(zone.copyWith(
             name: name,
             latitude: lat,
             longitude: lng,
             radius: radius,
             address: address,
           ));
-          _toast('Đã cập nhật "$name"');
+          if (!mounted) return;
+          _toast(
+            updated != null
+                ? 'Đã cập nhật "$name"'
+                : 'Chưa lưu được "$name". Vui lòng thử lại.',
+          );
         },
       ),
     );
@@ -161,7 +178,7 @@ class _SafeZoneMemberScreenState extends State<SafeZoneMemberScreen> {
               children: [
                 const Expanded(
                   child: Text(
-                    'Vùng an toàn đang hoạt động',
+                    'Vùng an toàn đang bật',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -216,7 +233,7 @@ class _SafeZoneMemberScreenState extends State<SafeZoneMemberScreen> {
   Widget _buildMemberCard() {
     final member = widget.member;
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -269,7 +286,7 @@ class _SafeZoneMemberScreenState extends State<SafeZoneMemberScreen> {
               children: [
                 Text(member['name'] ?? '',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontSize: ResponsiveHelper.sp(context, 18),
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF0C1D1A),
@@ -279,9 +296,9 @@ class _SafeZoneMemberScreenState extends State<SafeZoneMemberScreen> {
                   const Icon(Icons.shield_rounded,
                       size: 15, color: Color(0xFF45A191)),
                   const SizedBox(width: 5),
-                  Text('${member['activeZones'] ?? 0} vùng an toàn đang bật',
+                  Text('$_activeZoneCount vùng an toàn đang bật',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontSize: ResponsiveHelper.sp(context, 13),
                         fontWeight: FontWeight.w500,
                         color: const Color(0xFF45A191),
@@ -356,7 +373,7 @@ class _SafeZoneMemberScreenState extends State<SafeZoneMemberScreen> {
                     child: Text(zone.name,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontSize: ResponsiveHelper.sp(context, 15),
                           fontWeight: FontWeight.w600,
                           color: const Color(0xFF0C1D1A),
@@ -372,7 +389,7 @@ class _SafeZoneMemberScreenState extends State<SafeZoneMemberScreen> {
                     ),
                     child: Text(radiusLabel,
                         style: TextStyle(
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontSize: ResponsiveHelper.sp(context, 10),
                           fontWeight: FontWeight.w600,
                           color: const Color(0xFF00ACB2),
@@ -384,7 +401,7 @@ class _SafeZoneMemberScreenState extends State<SafeZoneMemberScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontSize: ResponsiveHelper.sp(context, 13),
                       fontWeight: FontWeight.w400,
                       color: const Color(0xFF6B7280),
@@ -456,10 +473,7 @@ class _SafeZoneMemberScreenState extends State<SafeZoneMemberScreen> {
                 const InteractionOptions(flags: InteractiveFlag.none),
           ),
           children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.example.figma_app',
-            ),
+            const AppMapLayer(),
             CircleLayer(circles: [
               CircleMarker(
                 point: center,
@@ -600,7 +614,7 @@ class _SwipeableZoneItemState extends State<_SwipeableZoneItem>
                           SizedBox(height: 4),
                           Text('Sửa',
                               style: TextStyle(
-                                  fontFamily: 'Lexend',
+                                  fontFamily: 'BeVietnamPro',
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: Colors.white)),
@@ -625,7 +639,7 @@ class _SwipeableZoneItemState extends State<_SwipeableZoneItem>
                           SizedBox(height: 4),
                           Text('Xóa',
                               style: TextStyle(
-                                  fontFamily: 'Lexend',
+                                  fontFamily: 'BeVietnamPro',
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: Colors.white)),
@@ -688,7 +702,7 @@ class _AddZoneSheetState extends State<_AddZoneSheet> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content:
-            Text(msg, style: const TextStyle(fontFamily: 'Lexend', color: Colors.white)),
+            Text(msg, style: const TextStyle(fontFamily: 'BeVietnamPro', color: Colors.white)),
         backgroundColor: const Color(0xFF00ACB2),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -734,7 +748,7 @@ class _AddZoneSheetState extends State<_AddZoneSheet> {
             const SizedBox(width: 10),
             const Text('Thêm vùng mới',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF006D5B),
@@ -780,11 +794,7 @@ class _AddZoneSheetState extends State<_AddZoneSheet> {
                       },
                     ),
                     children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'com.example.figma_app',
-                      ),
+                      const AppMapLayer(),
                       if (_selectedPoint != null) ...[
                         CircleLayer(circles: [
                           CircleMarker(
@@ -813,7 +823,7 @@ class _AddZoneSheetState extends State<_AddZoneSheet> {
                     padding: EdgeInsets.only(top: 6),
                     child: Text('Nhấn vào bản đồ để chọn vị trí',
                         style: TextStyle(
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontSize: 11,
                             color: Color(0xFF9CA3AF))),
                   ),
@@ -846,12 +856,12 @@ class _AddZoneSheetState extends State<_AddZoneSheet> {
                   children: const [
                     Text('100m',
                         style: TextStyle(
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontSize: 10,
                             color: Color(0xFF9CA3AF))),
                     Text('5km',
                         style: TextStyle(
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontSize: 10,
                             color: Color(0xFF9CA3AF))),
                   ],
@@ -884,7 +894,7 @@ class _AddZoneSheetState extends State<_AddZoneSheet> {
                   ),
                   child: const Text('Hủy',
                       style: TextStyle(
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF64748B))),
                 ),
@@ -904,7 +914,7 @@ class _AddZoneSheetState extends State<_AddZoneSheet> {
                   ),
                   child: const Text('Lưu',
                       style: TextStyle(
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontWeight: FontWeight.w700,
                           color: Colors.white)),
                 ),
@@ -944,7 +954,7 @@ class _AddZoneSheetState extends State<_AddZoneSheet> {
         padding: const EdgeInsets.only(bottom: 6),
         child: Text(text,
             style: const TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFF006D5B))),
@@ -956,11 +966,11 @@ class _AddZoneSheetState extends State<_AddZoneSheet> {
       controller: ctrl,
       readOnly: readOnly,
       style: const TextStyle(
-          fontFamily: 'Lexend', fontSize: 14, color: Color(0xFF1E293B)),
+          fontFamily: 'BeVietnamPro', fontSize: 14, color: Color(0xFF1E293B)),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(
-            fontFamily: 'Lexend', fontSize: 14, color: Color(0xFF9CA3AF)),
+            fontFamily: 'BeVietnamPro', fontSize: 14, color: Color(0xFF9CA3AF)),
         filled: true,
         fillColor: const Color(0xFFF9FAFB),
         contentPadding:
@@ -1028,7 +1038,7 @@ class _EditZoneSheetState extends State<_EditZoneSheet> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(msg,
-            style: const TextStyle(fontFamily: 'Lexend', color: Colors.white)),
+            style: const TextStyle(fontFamily: 'BeVietnamPro', color: Colors.white)),
         backgroundColor: const Color(0xFF00ACB2),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -1073,7 +1083,7 @@ class _EditZoneSheetState extends State<_EditZoneSheet> {
             const SizedBox(width: 10),
             const Text('Chỉnh sửa vùng',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF006D5B),
@@ -1115,11 +1125,7 @@ class _EditZoneSheetState extends State<_EditZoneSheet> {
                       },
                     ),
                     children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'com.example.figma_app',
-                      ),
+                      const AppMapLayer(),
                       CircleLayer(circles: [
                         CircleMarker(
                           point: _selectedPoint,
@@ -1167,11 +1173,11 @@ class _EditZoneSheetState extends State<_EditZoneSheet> {
                   children: const [
                     Text('100m',
                         style: TextStyle(
-                            fontFamily: 'Lexend', fontSize: 10,
+                            fontFamily: 'BeVietnamPro', fontSize: 10,
                             color: Color(0xFF9CA3AF))),
                     Text('5km',
                         style: TextStyle(
-                            fontFamily: 'Lexend', fontSize: 10,
+                            fontFamily: 'BeVietnamPro', fontSize: 10,
                             color: Color(0xFF9CA3AF))),
                   ],
                 ),
@@ -1235,7 +1241,7 @@ class _EditZoneSheetState extends State<_EditZoneSheet> {
         padding: const EdgeInsets.only(bottom: 6),
         child: Text(text,
             style: const TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFF006D5B))),
@@ -1247,11 +1253,11 @@ class _EditZoneSheetState extends State<_EditZoneSheet> {
       controller: ctrl,
       readOnly: readOnly,
       style: const TextStyle(
-          fontFamily: 'Lexend', fontSize: 14, color: Color(0xFF1E293B)),
+          fontFamily: 'BeVietnamPro', fontSize: 14, color: Color(0xFF1E293B)),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(
-            fontFamily: 'Lexend', fontSize: 14, color: Color(0xFF9CA3AF)),
+            fontFamily: 'BeVietnamPro', fontSize: 14, color: Color(0xFF9CA3AF)),
         filled: true,
         fillColor: const Color(0xFFF9FAFB),
         contentPadding:
@@ -1298,9 +1304,21 @@ class _SafeZoneDetailRedesignedState extends State<SafeZoneDetailRedesigned> {
       content: 'Bạn có chắc muốn xóa "${zone.name}"?',
       confirmText: 'Xóa',
       icon: Icons.delete_outline_rounded,
-      onConfirm: () {
-        SafeZoneProvider.read(context).removeZone(zone.id);
-        Navigator.of(context).pop();
+      onConfirm: () async {
+        final navigator = Navigator.of(context);
+        final messenger = ScaffoldMessenger.of(context);
+        final deleted = await SafeZoneProvider.read(
+          context,
+        ).removeZone(zone.id);
+        if (deleted) {
+          navigator.pop();
+        } else {
+          messenger.showSnackBar(
+            const SnackBar(
+              content: Text('Chưa xóa được vùng an toàn. Vui lòng thử lại.'),
+            ),
+          );
+        }
       },
     );
   }
@@ -1313,7 +1331,7 @@ class _SafeZoneDetailRedesignedState extends State<SafeZoneDetailRedesigned> {
         backgroundColor: AppColors.background,
         body: Center(
             child: Text('Vùng không tồn tại',
-                style: TextStyle(fontFamily: 'Lexend'))),
+                style: TextStyle(fontFamily: 'BeVietnamPro'))),
       );
     }
 
@@ -1335,21 +1353,22 @@ class _SafeZoneDetailRedesignedState extends State<SafeZoneDetailRedesigned> {
           bottom: false,
           child: AppBackHeaderBar(
             title: zone.name,
-            trailing: GestureDetector(
-              onTap: () => Navigator.of(context)
-                  .pushNamed(AppRoutes.safeZoneEdit, arguments: zone.id),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                  color: AppColors.kPrimaryLight,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.edit_rounded,
-                    size: 18, color: Color(0xFF00ACB2)),
-              ),
+            trailing: AppHeaderAction(
+              icon: Icons.edit_rounded,
+              tooltip: 'Sửa vùng an toàn',
+              onTap: () async {
+                final navigator = Navigator.of(context);
+                final service = SafeZoneProvider.read(context);
+                await navigator.pushNamed(
+                  AppRoutes.safeZoneEdit,
+                  arguments: zone.id,
+                );
+                // Vùng vừa bị xóa trong màn sửa thì đóng luôn màn chi tiết.
+                if (mounted && service.getZone(zone.id) == null) {
+                  navigator.pop();
+                }
+              },
             ),
-            trailingAreaWidth: 44,
           ),
         ),
       ),
@@ -1366,11 +1385,7 @@ class _SafeZoneDetailRedesignedState extends State<SafeZoneDetailRedesigned> {
                   const InteractionOptions(flags: InteractiveFlag.all),
             ),
             children: [
-              TileLayer(
-                urlTemplate:
-                    'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.example.figma_app',
-              ),
+              const AppMapLayer(),
               CircleLayer(circles: [
                 CircleMarker(
                   point: center,
@@ -1461,7 +1476,7 @@ class _SafeZoneDetailRedesignedState extends State<SafeZoneDetailRedesigned> {
                     // Members
                     const Text('Thành viên được áp dụng',
                         style: TextStyle(
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF006D5B),
@@ -1480,7 +1495,7 @@ class _SafeZoneDetailRedesignedState extends State<SafeZoneDetailRedesigned> {
                           ),
                           child: Text(m.name,
                               style: const TextStyle(
-                                fontFamily: 'Lexend',
+                                fontFamily: 'BeVietnamPro',
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 color: Color(0xFF00ACB2),
@@ -1531,13 +1546,13 @@ class _SafeZoneDetailRedesignedState extends State<SafeZoneDetailRedesigned> {
           children: [
             Text(label,
                 style: const TextStyle(
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontSize: 11,
                     color: Color(0xFF9CA3AF))),
             const SizedBox(height: 2),
             Text(value,
                 style: const TextStyle(
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF1E293B))),

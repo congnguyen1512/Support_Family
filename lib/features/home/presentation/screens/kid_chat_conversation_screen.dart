@@ -113,7 +113,7 @@ class _KidChatConversationScreenState extends State<KidChatConversationScreen> {
             backgroundColor: widget.thread.person.accent,
             child: Text(
               widget.thread.person.initial,
-              style: GoogleFonts.lexend(
+              style: GoogleFonts.beVietnamPro(
                 color: _text,
                 fontWeight: FontWeight.w700,
               ),
@@ -126,7 +126,7 @@ class _KidChatConversationScreenState extends State<KidChatConversationScreen> {
               children: [
                 Text(
                   widget.thread.name,
-                  style: GoogleFonts.lexend(
+                  style: GoogleFonts.beVietnamPro(
                     color: _text,
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
@@ -311,7 +311,7 @@ class _KidChatConversationScreenState extends State<KidChatConversationScreen> {
                   color: _muted,
                   fontSize: 14,
                 ),
-                border: InputBorder.none,
+                border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false,
               ),
               style: GoogleFonts.beVietnamPro(
                 color: _text,

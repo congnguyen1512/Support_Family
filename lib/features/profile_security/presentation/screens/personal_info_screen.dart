@@ -11,7 +11,9 @@ import 'package:family_guard/features/profile_security/presentation/screens/edit
 import 'package:family_guard/features/profile_security/presentation/screens/edit_personal_email_screen.dart';
 import 'package:family_guard/features/profile_security/presentation/screens/edit_personal_name_screen.dart';
 import 'package:family_guard/features/profile_security/presentation/screens/edit_personal_phone_screen.dart';
+import 'package:family_guard/features/priority_contacts/data/priority_contact.dart';
 import 'package:family_guard/features/profile_security/presentation/screens/edit_personal_role_screen.dart';
+import 'package:family_guard/features/profile_security/presentation/widgets/settings_edit_primitives.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
@@ -40,14 +42,13 @@ class PersonalInfoScreen extends StatefulWidget {
 
 class _PersonalInfoScreenState extends State<PersonalInfoScreen>
     with RouteAware {
-  String name = 'Nguyễn Thị Loan';
-  String email = 'loan@email.com';
-  String phone = '0123 456 789';
-  String role = 'Người chăm sóc';
+  String name = '';
+  String email = '';
+  String phone = '';
+  String role = '';
   String avatarUrl = '';
-  String emergencyName = 'Lê Văn Huy';
-  String emergencyRelation = 'Chồng';
-  String emergencyPhone = '0123 456 789';
+  List<PriorityContact> _contacts = const [];
+  int? _linkedMembers;
   DateTime? createdAt;
   String? _lastErrorMessage;
   String? _lastSuccessMessage;
@@ -65,6 +66,8 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen>
       uploadAvatarUseCase: AppDependencies.instance.uploadAvatarUseCase,
     )..addListener(_handleProfileStateChanged);
     _profileCubit.loadProfile();
+    _loadContacts();
+    _loadLinkedMembers();
   }
 
   @override
@@ -91,6 +94,74 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen>
   @override
   void didPopNext() {
     _profileCubit.loadProfile();
+    _loadContacts();
+  }
+
+  PriorityContact get _emergency =>
+      _contacts.isEmpty ? const PriorityContact() : _contacts.first;
+
+  Future<void> _loadContacts() async {
+    final contacts = await PriorityContactStore.load();
+    if (mounted) {
+      setState(() => _contacts = contacts);
+    }
+  }
+
+  Future<void> _loadLinkedMembers() async {
+    try {
+      final relationships = await AppDependencies.instance
+          .getRelationshipsUseCase();
+      if (mounted) {
+        setState(() {
+          _linkedMembers = relationships
+              .where((item) => item.processing == 'xacnhan')
+              .length;
+        });
+      }
+    } catch (_) {
+      // Không hiện số thành viên khi chưa tải được.
+    }
+  }
+
+  /// Liên hệ khẩn cấp là người đầu tiên trong danh sách ưu tiên.
+  Future<void> _editEmergency(
+    Widget screen,
+    PriorityContact Function(PriorityContact contact, String value) apply,
+  ) async {
+    var result = await _openEditScreen(screen);
+    if (result == 'Thêm...' && mounted) {
+      result = await _openEditScreen(
+        const SettingsEditTextScreen(
+          appBarTitle: 'Liên hệ khẩn cấp',
+          title: 'Quan hệ',
+          initialValue: '',
+        ),
+      );
+    }
+    final value = result?.trim() ?? '';
+    if (value.isEmpty || !mounted) {
+      return;
+    }
+    final contacts = [apply(_emergency, value), ..._contacts.skip(1)];
+    final saved = await PriorityContactStore.save(contacts);
+    if (!mounted) {
+      return;
+    }
+    if (saved) {
+      setState(() => _contacts = contacts);
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            saved
+                ? 'Đã lưu liên hệ khẩn cấp.'
+                : 'Chưa lưu được. Vui lòng thử lại.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   @override
@@ -102,64 +173,71 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen>
       body: SafeArea(
         child: Stack(
           children: [
-            SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppBackHeaderBar(
-                    title: 'Thông tin cá nhân',
-                    onBack: () => Navigator.maybePop(context),
-                    showLeading: widget.showBackButton,
-                    padding: EdgeInsets.zero,
-                    titleFontSize: 20,
-                  ),
-                  const SizedBox(height: 16),
-                  _AvatarEditor(
-                    avatarUrl: avatarUrl,
-                    isSaving: isSaving,
-                    onTap: _changeAvatar,
-                  ),
-                  const SizedBox(height: 24),
-                  _InfoCard(
-                    name: name,
-                    email: email,
-                    phone: phone,
-                    role: role,
-                    onTapName: _editName,
-                    onTapEmail: _editEmail,
-                    onTapPhone: _editPhone,
-                    onTapRole: _editRole,
-                  ),
-                  const SizedBox(height: 24),
-                  _EmergencyContactSection(
-                    name: emergencyName,
-                    relationship: emergencyRelation,
-                    phone: emergencyPhone,
-                    onTapName: () => _editLocalOnly(
-                      EditEmergencyContactNameScreen(
-                        initialValue: emergencyName,
-                      ),
-                      (value) => emergencyName = value,
+            Column(
+              children: [
+                AppBackHeaderBar(
+                  title: 'Thông tin cá nhân',
+                  onBack: () => Navigator.maybePop(context),
+                  showLeading: widget.showBackButton,
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _AvatarEditor(
+                          avatarUrl: avatarUrl,
+                          isSaving: isSaving,
+                          onTap: _changeAvatar,
+                        ),
+                        const SizedBox(height: 24),
+                        _InfoCard(
+                          name: name,
+                          email: email,
+                          phone: phone,
+                          role: role,
+                          onTapName: _editName,
+                          onTapEmail: _editEmail,
+                          onTapPhone: _editPhone,
+                          onTapRole: _editRole,
+                        ),
+                        const SizedBox(height: 24),
+                        _EmergencyContactSection(
+                          name: _emergency.name,
+                          relationship: _emergency.relationship,
+                          phone: _emergency.phone,
+                          onTapName: () => _editEmergency(
+                            EditEmergencyContactNameScreen(
+                              initialValue: _emergency.name,
+                            ),
+                            (contact, value) => contact.copyWith(name: value),
+                          ),
+                          onTapRelationship: () => _editEmergency(
+                            EditEmergencyContactRelationshipScreen(
+                              initialValue: _emergency.relationship,
+                            ),
+                            (contact, value) =>
+                                contact.copyWith(relationship: value),
+                          ),
+                          onTapPhone: () => _editEmergency(
+                            EditEmergencyContactPhoneScreen(
+                              initialValue: _emergency.phone,
+                            ),
+                            (contact, value) => contact.copyWith(phone: value),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        _MetaInfo(
+                          createdAt: createdAt,
+                          linkedMembers: _linkedMembers,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                     ),
-                    onTapRelationship: () => _editLocalOnly(
-                      EditEmergencyContactRelationshipScreen(
-                        initialValue: emergencyRelation,
-                      ),
-                      (value) => emergencyRelation = value,
-                    ),
-                    onTapPhone: () => _editLocalOnly(
-                      EditEmergencyContactPhoneScreen(
-                        initialValue: emergencyPhone,
-                      ),
-                      (value) => emergencyPhone = value,
-                    ),
                   ),
-                  const SizedBox(height: 20),
-                  _MetaInfo(createdAt: createdAt),
-                  const SizedBox(height: 16),
-                ],
-              ),
+                ),
+              ],
             ),
             Positioned(
               left: 0,
@@ -343,16 +421,6 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen>
       setState(() {
         onLocalSaved(previous);
       });
-    }
-  }
-
-  Future<void> _editLocalOnly(
-    Widget screen,
-    ValueChanged<String> onSaved,
-  ) async {
-    final result = await _openEditScreen(screen);
-    if (result != null && result.isNotEmpty) {
-      setState(() => onSaved(result));
     }
   }
 
@@ -627,14 +695,15 @@ class _EmergencyContactSection extends StatelessWidget {
 }
 
 class _MetaInfo extends StatelessWidget {
-  const _MetaInfo({required this.createdAt});
+  const _MetaInfo({required this.createdAt, required this.linkedMembers});
 
   final DateTime? createdAt;
+  final int? linkedMembers;
 
   @override
   Widget build(BuildContext context) {
     final createdText = createdAt == null
-        ? 'Tài khoản tạo ngày 27/10/2025'
+        ? ''
         : 'Tài khoản tạo ngày ${_formatDate(createdAt!)}';
 
     return Padding(
@@ -652,7 +721,9 @@ class _MetaInfo extends StatelessWidget {
             ),
           ),
           Text(
-            'Đã liên kết với 4 thành viên',
+            linkedMembers == null
+                ? ''
+                : 'Đã liên kết với $linkedMembers thành viên',
             textAlign: TextAlign.center,
             style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF638888),
@@ -697,12 +768,12 @@ class _DataRow extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(
-              width: 106,
+              width: 78,
               child: Text(
                 label,
                 style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFF111818),
-                  fontSize: 17,
+                  fontSize: 15,
                   fontWeight: FontWeight.w400,
                   height: 1.5,
                 ),
@@ -711,13 +782,15 @@ class _DataRow extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                value,
+                value.isEmpty ? 'Chưa có' : value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
                 style: GoogleFonts.beVietnamPro(
                   color: faded
                       ? const Color(0xFF9CA3AF)
                       : const Color(0xFF6B7280),
-                  fontSize: 17,
+                  fontSize: 14,
                   fontWeight: FontWeight.w400,
                   height: 1.4,
                 ),
@@ -751,12 +824,12 @@ class _RoleRow extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(
-              width: 106,
+              width: 78,
               child: Text(
                 'Vai trò',
                 style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFF111818),
-                  fontSize: 17,
+                  fontSize: 15,
                   fontWeight: FontWeight.w400,
                   height: 1.5,
                 ),

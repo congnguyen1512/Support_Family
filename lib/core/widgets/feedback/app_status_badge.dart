@@ -54,7 +54,7 @@ class AppStatusBadge extends StatelessWidget {
           Text(
             label,
             style: textStyle ??
-                GoogleFonts.publicSans(
+                GoogleFonts.beVietnamPro(
                   color: resolvedForeground,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,

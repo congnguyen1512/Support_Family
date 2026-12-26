@@ -35,7 +35,7 @@ class AppLoading extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             message!,
-            style: GoogleFonts.publicSans(
+            style: GoogleFonts.beVietnamPro(
               color: AppColors.textMuted,
               fontSize: 13,
               fontWeight: FontWeight.w500,

@@ -27,14 +27,14 @@ class HealthActivityLogModel {
     DateTime parsedScheduled;
     try {
       final raw = json['scheduled_at']?.toString() ?? '';
-      parsedScheduled = raw.isNotEmpty ? DateTime.parse(raw) : DateTime.now();
+      parsedScheduled = raw.isNotEmpty ? DateTime.parse(raw).toLocal() : DateTime.now();
     } catch (_) {
       parsedScheduled = DateTime.now();
     }
 
     DateTime? parsedCompleted;
     if (json['completed_at'] != null) {
-      parsedCompleted = DateTime.tryParse('${json['completed_at']}');
+      parsedCompleted = DateTime.tryParse('${json['completed_at']}')?.toLocal();
     }
 
     final memberMap = json['member_user'] is Map

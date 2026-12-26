@@ -43,7 +43,7 @@ class HomePageNoMember extends StatelessWidget {
 
 class _AppColors {
   static const background = Color(0xFFF0F8F7);
-  static const primary = Color(0xFF00ACB1);
+  static const primary = Color(0xFF00ACB2);
   static const primaryBright = Color(0xFF04D1D4);
   static const cardStroke = Color(0x3387E4DB);
   static const title = Color(0xFF1A3C40);
@@ -268,7 +268,7 @@ class _EmptyStateCard extends StatelessWidget {
           Text(
             'Chưa có thành viên nào',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: _AppColors.title,
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -279,7 +279,7 @@ class _EmptyStateCard extends StatelessWidget {
           Text(
             'Bắt đầu bảo vệ người thân bằng\ncách kết nối tài khoản của họ ngay\nbây giờ.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: _AppColors.subtitle,
               fontSize: 14,
               fontWeight: FontWeight.w400,
@@ -302,7 +302,7 @@ class _EmptyStateCard extends StatelessWidget {
               onPressed: () {},
               child: Text(
                 'Kết nối ngay',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.beVietnamPro(
                   color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -326,7 +326,7 @@ class _Utilities extends StatelessWidget {
         title: 'Thành viên',
         subtitle: 'Quản lí thành viên',
         icon: Icons.home_outlined,
-        color: const Color(0xFF00ACB1),
+        color: const Color(0xFF00ACB2),
         accent: const Color(0xFFE6F8F7),
       ),
       _UtilityItem(
@@ -362,7 +362,7 @@ class _Utilities extends StatelessWidget {
             children: [
               Text(
                 'Tiện ích',
-                style: GoogleFonts.publicSans(
+                style: GoogleFonts.beVietnamPro(
                   color: _AppColors.primary,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -466,7 +466,7 @@ class _UtilityTile extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             item.title,
-            style: GoogleFonts.publicSans(
+            style: GoogleFonts.beVietnamPro(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: _AppColors.title,
@@ -475,7 +475,7 @@ class _UtilityTile extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             item.subtitle,
-            style: GoogleFonts.publicSans(
+            style: GoogleFonts.beVietnamPro(
               fontSize: 12,
               fontWeight: FontWeight.w400,
               color: const Color(0xFF6B7280),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:family_guard/core/utils/responsive/responsive.dart';
 import 'package:family_guard/core/routes/app_routes.dart';
+import 'package:family_guard/core/storage/user_preferences.dart';
 import 'package:family_guard/core/theme/app_colors.dart';
 import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/features/safe_zone/data/datasources/safe_zone_service.dart';
@@ -29,49 +30,66 @@ class SafeZoneAlertSettingsScreen extends StatefulWidget {
 
 class _SafeZoneAlertSettingsScreenState
     extends State<SafeZoneAlertSettingsScreen> {
-  // ── Trạng thái toggle cảnh báo ───────────────────────────────────
-  bool _leaveZoneEnabled = true;  // Khi rời vùng - bật
-  bool _enterZoneEnabled = false; // Khi vào vùng - tắt
+  bool _leaveZoneEnabled = true;
+  bool _enterZoneEnabled = true;
 
-  // ── Hình thức thông báo ──────────────────────────────────────────
-  bool _pushEnabled = true;
-  bool _smsEnabled = true;
-  bool _callEnabled = false;
-
-  // ── Độ khẩn cấp ─────────────────────────────────────────────────
   // 0 = Ngay lập tức, 1 = Sau 5 phút
   int _urgencyLevel = 0;
+  bool _isSaving = false;
 
-  // ── Danh sách người nhận ─────────────────────────────────────────
-  final List<_AlertRecipient> _recipients = [
-    _AlertRecipient(name: 'Bà Lan', role: 'Người thân chính', initials: 'BL', color: const Color(0xFF00ACB2)),
-    _AlertRecipient(name: 'Ông Hùng', role: 'Người bảo hộ', initials: 'ÔH', color: const Color(0xFF3B82F6)),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = UserPreferences.instance;
+    await prefs.load();
+    if (!mounted) return;
+    setState(() {
+      _leaveZoneEnabled = prefs.flag(PrefKeys.safeZoneAlerts, fallback: true);
+      _enterZoneEnabled = prefs.flag(PrefKeys.zoneEnterAlerts, fallback: true);
+      _urgencyLevel = prefs.text(PrefKeys.zoneUrgency, fallback: '0') == '1'
+          ? 1
+          : 0;
+    });
+  }
+
+  Future<void> _save() async {
+    setState(() => _isSaving = true);
+    final prefs = UserPreferences.instance;
+    var saved = await prefs.set(PrefKeys.safeZoneAlerts, _leaveZoneEnabled);
+    saved =
+        await prefs.set(PrefKeys.zoneEnterAlerts, _enterZoneEnabled) && saved;
+    saved = await prefs.set(PrefKeys.zoneUrgency, '$_urgencyLevel') && saved;
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved ? 'Đã lưu cài đặt cảnh báo' : 'Chưa lưu được. Vui lòng thử lại.',
+        ),
+        backgroundColor: saved ? AppColors.primary : Colors.redAccent,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    if (saved) Navigator.of(context).maybePop();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
+      body: Column(
         children: [
-          // ── Nội dung cuộn ──────────────────────────────────────────
-          SingleChildScrollView(
-            padding: EdgeInsets.only(bottom: 160),
-            child: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment(-0.42, 0.16),
-                  end: Alignment(1.42, 0.84),
-                  colors: [AppColors.background, AppColors.kPrimaryLight],
-                ),
-              ),
+          _buildAppBar(context),
+          Expanded(
+            child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ── AppBar ────────────────────────────────────────
-                  _buildAppBar(context),
-
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 16),
 
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: ResponsiveHelper.horizontalPadding(context)),
@@ -101,12 +119,7 @@ class _SafeZoneAlertSettingsScreenState
           ),
 
           // ── Bottom action bar cố định ──────────────────────────────
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _buildBottomBar(context),
-          ),
+          _buildBottomBar(context),
         ],
       ),
     );
@@ -174,20 +187,20 @@ class _SafeZoneAlertSettingsScreenState
                 const SizedBox(height: 12),
                 _buildCheckOption(
                   label: 'Thông báo Push',
-                  value: _pushEnabled,
-                  onChanged: (v) => setState(() => _pushEnabled = v!),
+                  value: true,
+                  onChanged: (_) {},
                 ),
                 const SizedBox(height: 4),
                 _buildCheckOption(
-                  label: 'Gửi SMS',
-                  value: _smsEnabled,
-                  onChanged: (v) => setState(() => _smsEnabled = v!),
+                  label: 'Gửi SMS (chưa hỗ trợ)',
+                  value: false,
+                  onChanged: (_) {},
                 ),
                 const SizedBox(height: 4),
                 _buildCheckOption(
-                  label: 'Gọi điện',
-                  value: _callEnabled,
-                  onChanged: (v) => setState(() => _callEnabled = v!),
+                  label: 'Gọi điện (chưa hỗ trợ)',
+                  value: false,
+                  onChanged: (_) {},
                 ),
 
                 const SizedBox(height: 20),
@@ -205,7 +218,7 @@ class _SafeZoneAlertSettingsScreenState
                     ),
                     const SizedBox(width: 20),
                     _buildRadioOption(
-                      label: 'Sau 5 phút',
+                      label: 'Sau 5 phút (sắp có)',
                       value: 1,
                       groupValue: _urgencyLevel,
                       onChanged: (v) => setState(() => _urgencyLevel = v!),
@@ -278,7 +291,7 @@ class _SafeZoneAlertSettingsScreenState
               style: TextStyle(
                 color: Color(0xFF004D40),
                 fontSize: ResponsiveHelper.sp(context, 18),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w700,
                 height: 1.56,
               ),
@@ -326,7 +339,7 @@ class _SafeZoneAlertSettingsScreenState
       style: TextStyle(
         color: Color(0xFF004D40),
         fontSize: ResponsiveHelper.sp(context, 14),
-        fontFamily: 'Lexend',
+        fontFamily: 'BeVietnamPro',
         fontWeight: FontWeight.w400,
         height: 1.43,
         letterSpacing: 0.70,
@@ -374,7 +387,7 @@ class _SafeZoneAlertSettingsScreenState
               style: TextStyle(
                 color: Color(0xFF475569),
                 fontSize: ResponsiveHelper.sp(context, 16),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w400,
                 height: 1.50,
               ),
@@ -424,7 +437,7 @@ class _SafeZoneAlertSettingsScreenState
             style: TextStyle(
               color: Color(0xFF475569),
               fontSize: ResponsiveHelper.sp(context, 14),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w400,
               height: 1.43,
             ),
@@ -445,7 +458,7 @@ class _SafeZoneAlertSettingsScreenState
           style: TextStyle(
             color: Color(0xFF004D40),
             fontSize: ResponsiveHelper.sp(context, 18),
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
             fontWeight: FontWeight.w700,
             height: 1.56,
           ),
@@ -474,129 +487,31 @@ class _SafeZoneAlertSettingsScreenState
           ),
           child: Column(
             children: [
-              // Danh sách người nhận
-              ..._recipients.map((recipient) => Padding(
-                    padding: EdgeInsets.only(bottom: 8),
-                    child: _buildRecipientRow(recipient),
-                  )),
-
-              const SizedBox(height: 8),
-
-              // Nút thêm người nhận
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => _showAddRecipientBottomSheet(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF00ACB2),
-                    side: const BorderSide(width: 1.5, color: Color(0xFF00ACB2)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  icon: const Icon(Icons.person_add_rounded, size: 20),
-                  label: const Text('Thêm người nhận', style: TextStyle(fontWeight: FontWeight.w600)),
+              Text(
+                'Máy chủ gửi cảnh báo cho người đặt vùng và những người chăm sóc '
+                'trong gia đình. Hai công tắc ở trên áp dụng khi app đang mở; '
+                'khi app đã đóng, cảnh báo luôn được gửi.',
+                style: TextStyle(
+                  color: const Color(0xFF64748B),
+                  fontSize: ResponsiveHelper.sp(context, 13),
+                  height: 1.5,
                 ),
               ),
+              const SizedBox(height: 8),
+              for (final member in SafeZoneProvider.of(context).members)
+                if (member.role == 'nguoichamsoc')
+                  _buildRecipientRow(
+                    _AlertRecipient(
+                      name: member.name,
+                      role: 'Người chăm sóc',
+                      initials: member.name.characters.first.toUpperCase(),
+                      color: member.badgeTextColor,
+                    ),
+                  ),
             ],
           ),
         ),
       ],
-    );
-  }
-
-  void _showAddRecipientBottomSheet(BuildContext context) {
-    final members = SafeZoneProvider.of(context).members;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (bottomSheetCtx, setSheetState) {
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Chọn người nhận cảnh báo',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () => Navigator.pop(ctx),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    if (members.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Center(
-                          child: Text('Không có thành viên nào khác trong gia đình'),
-                        ),
-                      )
-                    else
-                      ...members.map((m) {
-                        final isAlreadyAdded = _recipients.any((r) => r.name == m.name);
-                        return ListTile(
-                          contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                          leading: CircleAvatar(
-                            backgroundColor: m.badgeColor.withValues(alpha: 0.2),
-                            child: Text(
-                              m.name.isNotEmpty ? m.name.characters.first : '?',
-                              style: TextStyle(color: m.badgeColor, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                          title: Text(
-                            m.name,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          subtitle: Text(m.ageGroup, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                          trailing: isAlreadyAdded
-                              ? const Icon(Icons.check_circle_rounded, color: Color(0xFF00ACB2))
-                              : const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF94A3B8)),
-                          onTap: () {
-                            setState(() {
-                              if (isAlreadyAdded) {
-                                if (_recipients.length > 1) {
-                                  _recipients.removeWhere((r) => r.name == m.name);
-                                }
-                              } else {
-                                final initials = m.name.split(' ').where((w) => w.isNotEmpty).map((w) => w[0]).take(2).join().toUpperCase();
-                                _recipients.add(_AlertRecipient(
-                                  name: m.name,
-                                  role: m.ageGroup,
-                                  initials: initials.isEmpty ? 'TV' : initials,
-                                  color: m.badgeColor,
-                                ));
-                              }
-                            });
-                            Navigator.pop(ctx);
-                          },
-                        );
-                      }),
-                    const SizedBox(height: 12),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
     );
   }
 
@@ -635,7 +550,7 @@ class _SafeZoneAlertSettingsScreenState
                   style: TextStyle(
                     color: const Color(0xFF1E293B),
                     fontSize: ResponsiveHelper.sp(context, 16),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w400,
                     height: 1.50,
                   ),
@@ -645,7 +560,7 @@ class _SafeZoneAlertSettingsScreenState
                   style: TextStyle(
                     color: const Color(0xFF64748B),
                     fontSize: ResponsiveHelper.sp(context, 12),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w400,
                     height: 1.33,
                   ),
@@ -654,33 +569,11 @@ class _SafeZoneAlertSettingsScreenState
             ),
           ),
 
-          // Nút check hoặc nút xóa
-          if (_recipients.length > 1)
-            IconButton(
-              icon: const Icon(Icons.remove_circle_outline_rounded, color: Color(0xFFEF4444), size: 22),
-              tooltip: 'Gỡ người nhận',
-              onPressed: () {
-                setState(() {
-                  _recipients.remove(recipient);
-                });
-              },
-            )
-          else
-            Container(
-              width: 26,
-              height: 26,
-              decoration: const ShapeDecoration(
-                color: Color(0xFF00ACB2),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(9999)),
-                ),
-              ),
-              child: const Icon(
-                Icons.check_rounded,
-                color: Colors.white,
-                size: 16,
-              ),
-            ),
+          const Icon(
+            Icons.check_circle_rounded,
+            color: Color(0xFF00ACB2),
+            size: 24,
+          ),
         ],
       ),
     );
@@ -690,19 +583,20 @@ class _SafeZoneAlertSettingsScreenState
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       padding: EdgeInsets.only(
-        top: 16,
-        left: 24,
-        right: 24,
-        bottom: MediaQuery.of(context).padding.bottom + 24,
+        top: 8,
+        left: 16,
+        right: 16,
+        bottom: MediaQuery.of(context).padding.bottom + 16,
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.80),
+        color: Colors.white,
         border: const Border(
           top: BorderSide(width: 1, color: Color(0xFFF1F5F9)),
         ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Link "Xem trước thông báo"
           TextButton(
@@ -713,34 +607,16 @@ class _SafeZoneAlertSettingsScreenState
               style: TextStyle(
                 color: const Color(0xFF00ACB2),
                 fontSize: ResponsiveHelper.sp(context, 14),
-                fontFamily: 'Lexend',
-                fontWeight: FontWeight.w400,
+                fontFamily: 'BeVietnamPro',
+                fontWeight: FontWeight.w600,
                 height: 1.43,
-                decoration: TextDecoration.underline,
-                decorationColor: const Color(0xFF00ACB2),
               ),
             ),
           ),
 
           // Nút "Lưu cài đặt"
           ElevatedButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: const Row(
-                    children: [
-                      Icon(Icons.check_circle_rounded, color: Colors.white),
-                      SizedBox(width: 8),
-                      Text('Đã lưu cài đặt cảnh báo thành công'),
-                    ],
-                  ),
-                  backgroundColor: AppColors.primary,
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              );
-              Navigator.of(context).maybePop();
-            },
+            onPressed: _isSaving ? null : _save,
             child: const Text('Lưu cài đặt'),
           ),
         ],

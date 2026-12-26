@@ -159,7 +159,7 @@ class _ReminderListDeleteScreenState extends State<ReminderListDeleteScreen> {
                   'Xác nhận (${_selectedIds.length})',
                   style: const TextStyle(
                     color: Color(0xFFEF4444),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -194,7 +194,7 @@ class _ReminderListDeleteScreenState extends State<ReminderListDeleteScreen> {
         gradient: LinearGradient(
           begin: Alignment(0.50, -0.00),
           end: Alignment(0.50, 1.00),
-          colors: [Color(0xFFF0FFF8), Colors.white],
+          colors: [AppColors.background, AppColors.background],
         ),
       ),
       child: _buildMemberCard(),
@@ -240,7 +240,7 @@ class _ReminderListDeleteScreenState extends State<ReminderListDeleteScreen> {
                   style: TextStyle(
                     color: const Color(0xFF0F172A),
                     fontSize: ResponsiveHelper.sp(context, 18),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w700,
                     height: 1.56,
                   ),
@@ -258,7 +258,7 @@ class _ReminderListDeleteScreenState extends State<ReminderListDeleteScreen> {
                       style: TextStyle(
                         color: const Color(0xFF00ACB2),
                         fontSize: ResponsiveHelper.sp(context, 14),
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontWeight: FontWeight.w500,
                         height: 1.43,
                       ),
@@ -285,7 +285,7 @@ class _ReminderListDeleteScreenState extends State<ReminderListDeleteScreen> {
             style: TextStyle(
               color: const Color(0xFF0C1D1A),
               fontSize: ResponsiveHelper.sp(context, 18),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w700,
               letterSpacing: -0.4,
             ),
@@ -391,7 +391,7 @@ class _ReminderListDeleteScreenState extends State<ReminderListDeleteScreen> {
                     style: TextStyle(
                       color: const Color(0xFF0F172A),
                       fontSize: ResponsiveHelper.sp(context, 16),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -401,7 +401,7 @@ class _ReminderListDeleteScreenState extends State<ReminderListDeleteScreen> {
                     style: TextStyle(
                       color: const Color(0xFF64748B),
                       fontSize: ResponsiveHelper.sp(context, 13),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                     ),
                   ),
                 ],

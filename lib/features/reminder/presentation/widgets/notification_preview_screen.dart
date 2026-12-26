@@ -301,7 +301,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
         child: Row(children: [
           Text(_timeStr,
               style: TextStyle(
-                fontFamily: 'Lexend', fontSize: 13 * scale,
+                fontFamily: 'BeVietnamPro', fontSize: 13 * scale,
                 fontWeight: FontWeight.w600, color: Colors.white,
               )),
           const Spacer(),
@@ -360,7 +360,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
         child: Column(children: [
           Text(_timeStr,
               style: TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 56 * scale,
                 fontWeight: FontWeight.w300,
                 color: Colors.white,
@@ -370,7 +370,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
           const SizedBox(height: 4),
           Text(_dateStr,
               style: TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 14 * scale,
                 fontWeight: FontWeight.w400,
                 color: Colors.white.withAlpha(200),
@@ -423,14 +423,14 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
           children: [
             Text(_dateStr,
                 style: TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontSize: 18 * scale,
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
                 )),
             Text('Xóa tất cả',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontSize: 11 * scale,
                   color: Colors.white.withAlpha(160),
                 )),
@@ -486,7 +486,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
             SizedBox(width: 8 * scale),
             Text('Support Family',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontSize: 16 * scale,
                   fontWeight: FontWeight.w700,
                   color: const Color(0xFF006D5B),
@@ -544,7 +544,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
           SizedBox(width: 6 * scale),
           Text('SUPPORT FAMILY',
               style: TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 10 * scale,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF9CA3AF),
@@ -553,7 +553,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
           const Spacer(),
           Text('bây giờ',
               style: TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 10 * scale,
                 color: const Color(0xFF9CA3AF),
               )),
@@ -578,7 +578,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
               children: [
                 Text('Uống thuốc huyết áp',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontSize: 13 * scale,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF0C1D1A),
@@ -586,7 +586,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
                 SizedBox(height: 2 * scale),
                 Text('Đã đến giờ uống thuốc, bà nhớ uống nhé!',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontSize: 11 * scale,
                       color: const Color(0xFF6B7280),
                     )),
@@ -620,7 +620,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
                     Text(
                       _isPlayingSound ? 'Đang phát...' : 'Phát âm thanh',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontSize: 11 * scale,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -645,7 +645,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
                 child: Center(
                   child: Text('Hoàn thành',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontSize: 11 * scale,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF00ACB2),
@@ -690,7 +690,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
               children: [
                 Text('Uống thuốc huyết áp',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontSize: 15 * scale,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF0C1D1A),
@@ -698,7 +698,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
                 SizedBox(height: 2 * scale),
                 Text('Đã đến giờ uống thuốc, bà nhớ uống nhé!',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontSize: 12 * scale,
                       color: const Color(0xFF6B7280),
                       height: 1.4,
@@ -732,7 +732,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
                     Text(
                       _isPlayingSound ? 'Đang phát...' : 'Phát âm thanh',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontSize: 12 * scale,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -757,7 +757,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
                 child: Center(
                   child: Text('Hoàn thành',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontSize: 12 * scale,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF00ACB2),
@@ -793,7 +793,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
         SizedBox(width: 10 * scale),
         Text('Đã hoàn thành!',
             style: TextStyle(
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontSize: 14 * scale,
               fontWeight: FontWeight.w700,
               color: const Color(0xFF00ACB2),
@@ -807,7 +807,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Text('LỊCH NHẮC NHỞ',
           style: TextStyle(
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
             fontSize: ResponsiveHelper.sp(context, 11),
             fontWeight: FontWeight.w700,
             color: const Color(0xFF45A191),
@@ -819,7 +819,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
           TextSpan(
             text: 'Thông báo sẽ xuất hiện lúc ',
             style: TextStyle(
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontSize: ResponsiveHelper.sp(context, 14),
               fontWeight: FontWeight.w500,
               color: const Color(0xFF0C1D1A),
@@ -828,7 +828,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
           TextSpan(
             text: '08:00',
             style: TextStyle(
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontSize: ResponsiveHelper.sp(context, 14),
               fontWeight: FontWeight.w700,
               color: const Color(0xFF00ACB2),
@@ -884,7 +884,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
                   tabs[i],
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontSize: ResponsiveHelper.sp(context, 12),
                     fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                     color: isActive
@@ -946,7 +946,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
       Expanded(
         child: Text(label,
             style: TextStyle(
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontSize: ResponsiveHelper.sp(context, 14),
               fontWeight: FontWeight.w600,
               color: const Color(0xFF1E293B),
@@ -1001,7 +1001,7 @@ class _NotificationPreviewScreenState extends State<NotificationPreviewScreen>
               ..hideCurrentSnackBar()
               ..showSnackBar(SnackBar(
                 content: const Text('Đã lưu cài đặt thông báo',
-                    style: TextStyle(fontFamily: 'Lexend', color: Colors.white)),
+                    style: TextStyle(fontFamily: 'BeVietnamPro', color: Colors.white)),
                 backgroundColor: const Color(0xFF00ACB2),
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(

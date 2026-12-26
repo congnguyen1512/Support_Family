@@ -25,7 +25,7 @@ class AppFieldLabel extends StatelessWidget {
     final Widget label = Text(
       text,
       textAlign: textAlign,
-      style: GoogleFonts.publicSans(
+      style: GoogleFonts.beVietnamPro(
         color: color,
         fontSize: fontSize,
         fontWeight: fontWeight,

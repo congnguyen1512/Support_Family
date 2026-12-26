@@ -26,9 +26,16 @@ class PasswordSecurityScreen extends StatefulWidget {
 }
 
 class _PasswordSecurityScreenState extends State<PasswordSecurityScreen> {
-  bool twoFactor = true;
-  bool faceId = true;
-  bool loginAlerts = true;
+  void _showUnavailable() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text('Tính năng này chưa có trong app nên chưa bật được.'),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,53 +44,37 @@ class _PasswordSecurityScreenState extends State<PasswordSecurityScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppBackHeaderBar(
-                    title: 'Mật khẩu & Bảo mật',
-                    onBack: () => Navigator.maybePop(context),
-                    padding: EdgeInsets.zero,
-                    titleFontSize: 20,
-                  ),
-                  const SizedBox(height: 20),
-                  _PasswordSection(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ChangePasswordDetailScreen(),
-                      ),
+            Column(
+              children: [
+                AppBackHeaderBar(
+                  title: 'Mật khẩu & Bảo mật',
+                  onBack: () => Navigator.maybePop(context),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _PasswordSection(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const ChangePasswordDetailScreen(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        _SecurityOptionsSection(
+                          onToggle: _showUnavailable,
+                        ),
+                        const SizedBox(height: 20),
+                        _DeleteAccountCard(onTap: _showDeleteDialog),
+                        const SizedBox(height: 16),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  _SecurityOptionsSection(
-                    twoFactor: twoFactor,
-                    faceId: faceId,
-                    loginAlerts: loginAlerts,
-                    onToggle: (type, value) {
-                      setState(() {
-                        switch (type) {
-                          case _SecurityToggleType.twoFactor:
-                            twoFactor = value;
-                            break;
-                          case _SecurityToggleType.faceId:
-                            faceId = value;
-                            break;
-                          case _SecurityToggleType.loginAlerts:
-                            loginAlerts = value;
-                            break;
-                        }
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  const _TrustedDevicesSection(),
-                  const SizedBox(height: 20),
-                  _DeleteAccountCard(onTap: _showDeleteDialog),
-                  const SizedBox(height: 16),
-                ],
-              ),
+                ),
+              ],
             ),
             Positioned(
               left: 0,
@@ -201,7 +192,7 @@ class _PasswordSection extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Thay đổi mật khẩu',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.beVietnamPro(
                       color: const Color(0xFF111818),
                       fontSize: 17,
                       fontWeight: FontWeight.w400,
@@ -224,16 +215,10 @@ class _PasswordSection extends StatelessWidget {
 
 class _SecurityOptionsSection extends StatelessWidget {
   const _SecurityOptionsSection({
-    required this.twoFactor,
-    required this.faceId,
-    required this.loginAlerts,
     required this.onToggle,
   });
 
-  final bool twoFactor;
-  final bool faceId;
-  final bool loginAlerts;
-  final void Function(_SecurityToggleType type, bool value) onToggle;
+  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -247,60 +232,21 @@ class _SecurityOptionsSection extends StatelessWidget {
           child: Column(
             children: [
               _SecurityOptionRow(
-                label: 'Two-Factor Authentication',
-                enabled: twoFactor,
-                onChanged: (value) =>
-                    onToggle(_SecurityToggleType.twoFactor, value),
+                label: 'Xác thực hai bước',
+                enabled: false,
+                onChanged: (_) => onToggle(),
               ),
               const _DividerLine(),
               _SecurityOptionRow(
-                label: 'Face ID Login',
-                enabled: faceId,
-                onChanged: (value) =>
-                    onToggle(_SecurityToggleType.faceId, value),
+                label: 'Đăng nhập bằng khuôn mặt',
+                enabled: false,
+                onChanged: (_) => onToggle(),
               ),
               const _DividerLine(),
               _SecurityOptionRow(
-                label: 'Login Alerts',
-                enabled: loginAlerts,
-                onChanged: (value) =>
-                    onToggle(_SecurityToggleType.loginAlerts, value),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TrustedDevicesSection extends StatelessWidget {
-  const _TrustedDevicesSection();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _SectionLabel('THIẾT BỊ TIN CẬY'),
-        const SizedBox(height: 8),
-        Container(
-          decoration: _cardDecoration,
-          child: const Column(
-            children: [
-              _TrustedDeviceRow(
-                icon: Icons.smartphone_outlined,
-                deviceName: 'iPhone 15 Pro',
-                subtitle: 'Huế • Thiết bị hiện tại',
-                subtitleColor: Color(0xFF1BD521),
-              ),
-              _DividerLine(),
-              _TrustedDeviceRow(
-                icon: Icons.laptop_mac_outlined,
-                deviceName: 'MacBook Pro',
-                subtitle: 'Huế • Hoạt động 2h trước',
-                trailing: 'Đăng xuất',
-                trailingColor: Color(0xFFFF0000),
+                label: 'Cảnh báo đăng nhập lạ',
+                enabled: false,
+                onChanged: (_) => onToggle(),
               ),
             ],
           ),
@@ -326,7 +272,7 @@ class _DeleteAccountCard extends StatelessWidget {
         alignment: Alignment.center,
         child: Text(
           'Xóa Tài Khoản',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.beVietnamPro(
             color: const Color(0xFFEF4444),
             fontSize: 17,
             fontWeight: FontWeight.w500,
@@ -349,7 +295,7 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Text(
         text,
-        style: GoogleFonts.inter(
+        style: GoogleFonts.beVietnamPro(
           color: const Color(0xFF638888).withValues(alpha: 0.8),
           fontSize: 12,
           fontWeight: FontWeight.w600,
@@ -381,7 +327,7 @@ class _SecurityOptionRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.beVietnamPro(
                 color: const Color(0xFF111818),
                 fontSize: 17,
                 fontWeight: FontWeight.w500,
@@ -404,127 +350,7 @@ class _StaticSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => onChanged(!enabled),
-      child: SizedBox(
-        width: 48,
-        height: 28,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 48,
-              height: 28,
-              decoration: BoxDecoration(
-                color: enabled
-                    ? const Color(0xFF2DD4BF)
-                    : const Color(0xFFE5E7EB),
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 180),
-              right: enabled ? -4 : null,
-              left: enabled ? null : -4,
-              top: -4,
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: enabled ? const Color(0xFF2563EB) : Colors.white,
-                  shape: BoxShape.circle,
-                  border: enabled
-                      ? null
-                      : Border.all(color: const Color(0xFFCBD5E1), width: 3),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.check_rounded,
-                  color: enabled ? Colors.white : Colors.transparent,
-                  size: 18,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TrustedDeviceRow extends StatelessWidget {
-  const _TrustedDeviceRow({
-    required this.icon,
-    required this.deviceName,
-    required this.subtitle,
-    this.subtitleColor = const Color(0xFF638888),
-    this.trailing,
-    this.trailingColor,
-  });
-
-  final IconData icon;
-  final String deviceName;
-  final String subtitle;
-  final Color subtitleColor;
-  final String? trailing;
-  final Color? trailingColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: const BoxDecoration(
-              color: Color(0xFFF3F4F6),
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Icon(icon, size: 22, color: const Color(0xFF6B7280)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  deviceName,
-                  style: GoogleFonts.inter(
-                    color: const Color(0xFF111818),
-                    fontSize: 17,
-                    fontWeight: FontWeight.w500,
-                    height: 1.5,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  style: GoogleFonts.inter(
-                    color: subtitleColor,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (trailing != null)
-            Text(
-              trailing!,
-              style: GoogleFonts.inter(
-                color: trailingColor ?? const Color(0xFFEF4444),
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                height: 1.5,
-              ),
-            ),
-        ],
-      ),
-    );
+    return Switch(value: enabled, onChanged: onChanged);
   }
 }
 
@@ -546,4 +372,4 @@ const BoxDecoration _cardDecoration = BoxDecoration(
   ],
 );
 
-enum _SecurityToggleType { twoFactor, faceId, loginAlerts }
+

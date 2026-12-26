@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:family_guard/core/routes/app_routes.dart';
+import 'package:family_guard/core/theme/app_colors.dart';
 import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/features/safe_zone/data/datasources/safe_zone_service.dart';
 import 'package:family_guard/features/safe_zone/domain/entities/safe_zone.dart';
@@ -25,6 +26,7 @@ class _SafeZoneDeleteConfirmScreenState
   late AnimationController _animController;
   late Animation<double> _slideAnim;
   late Animation<double> _fadeAnim;
+  bool _isDeleting = false;
 
   @override
   void initState() {
@@ -57,49 +59,54 @@ class _SafeZoneDeleteConfirmScreenState
     });
   }
 
-  void _confirmDelete() {
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-    final service = SafeZoneProvider.read(context);
-    final zones = service.zones;
-    final argId = ModalRoute.of(context)?.settings.arguments as String?;
-    final zone = (argId != null ? service.getZone(argId) : null) ??
-        (zones.isNotEmpty ? zones.first : null);
-    final zoneName = zone?.name ?? 'Vùng an toàn';
-
-    // Actually remove from service
-    if (zone != null) {
-      service.removeZone(zone.id);
-    }
-
-    _animController.reverse().then((_) {
-      if (!mounted) return;
-      navigator.popUntil(ModalRoute.withName(AppRoutes.safeZoneActive));
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Đã xóa vùng an toàn "$zoneName"'),
-          backgroundColor: const Color(0xFF111827),
-          duration: const Duration(seconds: 4),
-          action: SnackBarAction(
-            label: 'HOÀN TÁC',
-            textColor: const Color(0xFF00ACB2),
-            onPressed: () {
-              if (zone != null) service.addZone(zone);
-            },
-          ),
-        ),
-      );
-    });
+  /// Vùng cần xóa theo id của route. Không bao giờ đoán vùng khác thay thế.
+  SafeZone? _findZone(SafeZoneService service) {
+    final id = ModalRoute.of(context)?.settings.arguments;
+    return id is String ? service.getZone(id) : null;
   }
 
+  Future<void> _confirmDelete() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final service = SafeZoneProvider.read(context);
+    final zone = _findZone(service);
+    if (zone == null || _isDeleting) {
+      return;
+    }
+
+    setState(() => _isDeleting = true);
+    final deleted = await service.removeZone(zone.id);
+    if (!mounted) {
+      return;
+    }
+    if (!deleted) {
+      setState(() => _isDeleting = false);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Chưa xóa được vùng an toàn. Vui lòng thử lại.'),
+          backgroundColor: Color(0xFFEF4444),
+        ),
+      );
+      return;
+    }
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Đã xóa vùng an toàn "${zone.name}"'),
+        backgroundColor: const Color(0xFF111827),
+        duration: const Duration(seconds: 4),
+        action: SnackBarAction(
+          label: 'HOÀN TÁC',
+          textColor: const Color(0xFF00ACB2),
+          onPressed: () => service.addZone(zone),
+        ),
+      ),
+    );
+    Navigator.of(context).pop(true);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final service = SafeZoneProvider.of(context);
-    final zones = service.zones;
-    final argId = ModalRoute.of(context)?.settings.arguments as String?;
-    final zone = (argId != null ? service.getZone(argId) : null) ??
-        (zones.isNotEmpty ? zones.first : null);
+    final zone = _findZone(SafeZoneProvider.of(context));
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -131,13 +138,12 @@ class _SafeZoneDeleteConfirmScreenState
     );
   }
 
-  // ── Nền bản đồ (tái sử dụng từ edit screen) ───────────────────────
+  // ── Nền bản đồ ────────────────────────────────────────────────────
   Widget _buildMapBackground(BuildContext context, SafeZone? zone) {
-    final center = zone != null
-        ? LatLng(zone.latitude, zone.longitude)
-        : const LatLng(10.7769, 106.7009);
-    final radius = zone?.radius ?? 500.0;
-
+    if (zone == null) {
+      return const ColoredBox(color: Colors.white, child: SizedBox.expand());
+    }
+    final center = LatLng(zone.latitude, zone.longitude);
 
     return Column(
       children: [
@@ -145,224 +151,32 @@ class _SafeZoneDeleteConfirmScreenState
           height: 530,
           child: Stack(
             children: [
-              Positioned.fill(
-                child: FlutterMap(
-                  options: MapOptions(
-                    initialCenter: center,
-                    initialZoom: 15,
-                    interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+              FlutterMap(
+                options: MapOptions(
+                  initialCenter: center,
+                  initialZoom: 15,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.none,
                   ),
-                  children: [
-                    TileLayer(
-                      urlTemplate: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.example.figma_app',
-                    ),
-                    CircleLayer(
-                      circles: [
-                        CircleMarker(
-                          point: center,
-                          radius: radius / 10,
-                          color: const Color(0x4C00ACB2),
-                          borderColor: const Color(0xFF00ACB2),
-                          borderStrokeWidth: 2,
-                        ),
-                      ],
-                    ),
-                  ],
                 ),
-              ),
-
-              // Zone circle + pin ở giữa
-              Center(
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    // Vòng tròn zone
-                    Container(
-                      width: 256,
-                      height: 256,
-                      decoration: ShapeDecoration(
+                children: [
+                  const AppMapLayer(),
+                  CircleLayer(
+                    circles: [
+                      CircleMarker(
+                        point: center,
+                        radius: zone.radius,
+                        useRadiusInMeter: true,
                         color: const Color(0x4C00ACB2),
-                        shape: RoundedRectangleBorder(
-                          side: const BorderSide(
-                              width: 2, color: Color(0xFF00ACB2)),
-                          borderRadius: BorderRadius.circular(9999),
-                        ),
-                      ),
-                    ),
-                    // Location pin
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF00ACB2),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.location_on_rounded,
-                            color: Colors.white,
-                            size: 20,
-                          ),
-                        ),
-                        Container(width: 4, height: 8, color: const Color(0xFF00ACB2)),
-                      ],
-                    ),
-                    // Badge bán kính
-                    Positioned(
-                      bottom: 36,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 4),
-                        decoration: ShapeDecoration(
-                          color: Colors.white.withValues(alpha: 0.90),
-                          shape: RoundedRectangleBorder(
-                            side: const BorderSide(
-                                width: 1, color: Color(0x3300ACB2)),
-                            borderRadius: BorderRadius.circular(9999),
-                          ),
-                          shadows: const [
-                            BoxShadow(
-                              color: Color(0x0C000000),
-                              blurRadius: 2,
-                              offset: Offset(0, 1),
-                              spreadRadius: 0,
-                            ),
-                          ],
-                        ),
-                        child: const Text(
-                          '500m',
-                          style: TextStyle(
-                            color: Color(0xFF00ACB2),
-                            fontSize: 12,
-                            fontFamily: 'Lexend',
-                            fontWeight: FontWeight.w700,
-                            height: 1.33,
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Resize handle
-                    Positioned(
-                      right: 4,
-                      top: 100,
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                              width: 2, color: const Color(0xFF00ACB2)),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x19000000),
-                              blurRadius: 6,
-                              offset: Offset(0, 4),
-                              spreadRadius: -4,
-                            ),
-                            BoxShadow(
-                              color: Color(0x19000000),
-                              blurRadius: 15,
-                              offset: Offset(0, 10),
-                              spreadRadius: -3,
-                            ),
-                          ],
-                        ),
-                        child: const Icon(Icons.open_with_rounded,
-                            size: 16, color: Color(0xFF00ACB2)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Nút GPS
-              Positioned(
-                right: 16,
-                bottom: 80,
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x19000000),
-                        blurRadius: 10,
-                        offset: Offset(0, 8),
-                        spreadRadius: -6,
-                      ),
-                      BoxShadow(
-                        color: Color(0x19000000),
-                        blurRadius: 25,
-                        offset: Offset(0, 20),
-                        spreadRadius: -5,
+                        borderColor: const Color(0xFF00ACB2),
+                        borderStrokeWidth: 2,
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.my_location_rounded,
-                      color: Color(0xFF00ACB2), size: 22),
-                ),
+                ],
               ),
-
-              // Search bar
-              Positioned(
-                left: 16,
-                right: 16,
-                top: 76,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 12),
-                  decoration: ShapeDecoration(
-                    color: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      side: const BorderSide(
-                          width: 1, color: Color(0xFFF3F4F6)),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    shadows: const [
-                      BoxShadow(
-                        color: Color(0x19000000),
-                        blurRadius: 6,
-                        offset: Offset(0, 4),
-                        spreadRadius: -4,
-                      ),
-                      BoxShadow(
-                        color: Color(0x19000000),
-                        blurRadius: 15,
-                        offset: Offset(0, 10),
-                        spreadRadius: -3,
-                      ),
-                    ],
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.search_rounded,
-                          color: Color(0xFF9CA3AF), size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        'Tìm địa điểm mới',
-                        style: TextStyle(
-                          color: Color(0xFF9CA3AF),
-                          fontSize: 14,
-                          fontFamily: 'Lexend',
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Overlay AppBar
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
+              ColoredBox(
+                color: AppColors.background,
                 child: AppBackHeaderBar(
                   title: 'Vùng an toàn',
                   onBack: _dismiss,
@@ -371,27 +185,17 @@ class _SafeZoneDeleteConfirmScreenState
             ],
           ),
         ),
-
-        // Bottom panel phía sau (mờ do overlay)
-        Expanded(
-          child: Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(32),
-                topRight: Radius.circular(32),
-              ),
-            ),
-          ),
-        ),
+        const Expanded(child: ColoredBox(color: Colors.white)),
       ],
     );
   }
 
   // ── Modal xác nhận xóa ────────────────────────────────────────────
   Widget _buildConfirmSheet(BuildContext context, SafeZone? zone) {
-    final zoneName = zone?.name.isNotEmpty == true ? zone!.name : 'Nhà riêng';
-    final radiusText = zone != null ? 'Bán kính: ${zone.radius.round()}m' : 'Bán kính: 500m';
+    final zoneName = zone?.name ?? 'Không tìm thấy vùng này';
+    final radiusText = zone != null
+        ? 'Bán kính: ${zone.radius.round()}m'
+        : 'Có thể vùng đã bị xóa trước đó';
 
     return Align(
       alignment: Alignment.bottomCenter,
@@ -459,7 +263,7 @@ class _SafeZoneDeleteConfirmScreenState
               style: TextStyle(
                 color: Color(0xFF111827),
                 fontSize: 22,
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w700,
                 height: 1.36,
               ),
@@ -504,7 +308,7 @@ class _SafeZoneDeleteConfirmScreenState
                           style: const TextStyle(
                             color: Color(0xFF111827),
                             fontSize: 16,
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontWeight: FontWeight.w700,
                             height: 1.50,
                           ),
@@ -515,7 +319,7 @@ class _SafeZoneDeleteConfirmScreenState
                           style: const TextStyle(
                             color: Color(0xFF6B7280),
                             fontSize: 13,
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontWeight: FontWeight.w400,
                             height: 1.43,
                           ),
@@ -554,11 +358,11 @@ class _SafeZoneDeleteConfirmScreenState
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
-                      'Sau khi xóa, tất cả dữ liệu liên quan tới vùng an toàn này sẽ bị mất vĩnh viễn và không thể khôi phục.',
+                      'Sau khi xóa, tất cả dữ liệu liên quan tới vùng an toàn này sẽ bị xóa, gồm cả lịch sử ra vào vùng.',
                       style: TextStyle(
                         color: Color(0xFFDC2626),
                         fontSize: 13,
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontWeight: FontWeight.w400,
                         height: 1.54,
                       ),
@@ -589,7 +393,9 @@ class _SafeZoneDeleteConfirmScreenState
                   child: SizedBox(
                     height: 56,
                     child: ElevatedButton.icon(
-                      onPressed: _confirmDelete,
+                      onPressed: zone == null || _isDeleting
+                          ? null
+                          : _confirmDelete,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFEF4444),
                       ),

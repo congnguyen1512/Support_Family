@@ -1,6 +1,7 @@
 import 'package:family_guard/features/kid_management/presentation/shared/kid_management_data.dart';
 import 'package:family_guard/features/kid_management/presentation/shared/kid_management_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 
 class KidSafetyScreen extends StatelessWidget {
@@ -51,11 +52,7 @@ class KidSafetyScreen extends StatelessWidget {
                                 ),
                               ),
                               children: [
-                                TileLayer(
-                                  urlTemplate:
-                                      'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                                  userAgentPackageName: 'com.familyguard.app',
-                                ),
+                                const AppMapLayer(),
                                 const CircleLayer(
                                   circles: [
                                     CircleMarker(
@@ -91,7 +88,7 @@ class KidSafetyScreen extends StatelessWidget {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF01ADB2),
+                              color: const Color(0xFF00ACB2),
                               borderRadius: BorderRadius.circular(999),
                               boxShadow: const [
                                 BoxShadow(

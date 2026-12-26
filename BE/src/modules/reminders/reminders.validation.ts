@@ -29,6 +29,8 @@ export const updateReminderSchema = z.object({
   voice_url: z.string().trim().nullable().optional(),
 });
 
+export const uploadVoiceSchema = z.object({ base64Data: z.string().min(1) });
+
 export const bulkDeleteRemindersSchema = z.object({
   ids: z.array(z.number().int().positive()).min(1, 'Danh sách id không được rỗng'),
 });

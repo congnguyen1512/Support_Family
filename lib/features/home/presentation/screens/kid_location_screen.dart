@@ -65,7 +65,7 @@ class KidLocationScreen extends StatelessWidget {
           child: Text(
             'Vị trí',
             textAlign: TextAlign.center,
-            style: GoogleFonts.lexend(
+            style: GoogleFonts.beVietnamPro(
               color: _text,
               fontSize: 24,
               fontWeight: FontWeight.w700,
@@ -214,7 +214,7 @@ class KidLocationScreen extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 Text(
                                   'Trường học',
-                                  style: GoogleFonts.lexend(
+                                  style: GoogleFonts.beVietnamPro(
                                     color: _text,
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
@@ -240,7 +240,7 @@ class KidLocationScreen extends StatelessWidget {
                               ),
                               child: Text(
                                 'Xem vùng',
-                                style: GoogleFonts.lexend(
+                                style: GoogleFonts.beVietnamPro(
                                   color: _tealDark,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -291,7 +291,7 @@ class KidLocationScreen extends StatelessWidget {
         children: [
           Text(
             'Vùng An Toàn',
-            style: GoogleFonts.lexend(
+            style: GoogleFonts.beVietnamPro(
               color: _text,
               fontSize: 20,
               fontWeight: FontWeight.w700,
@@ -330,7 +330,7 @@ class KidLocationScreen extends StatelessWidget {
               ),
               child: Text(
                 'Xác nhận đến nơi',
-                style: GoogleFonts.lexend(fontWeight: FontWeight.w700),
+                style: GoogleFonts.beVietnamPro(fontWeight: FontWeight.w700),
               ),
             ),
           ),
@@ -379,7 +379,7 @@ class KidLocationScreen extends StatelessWidget {
                       child: Text(
                         title,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.lexend(
+                        style: GoogleFonts.beVietnamPro(
                           color: _text,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -399,7 +399,7 @@ class KidLocationScreen extends StatelessWidget {
                         ),
                         child: Text(
                           tag,
-                          style: GoogleFonts.lexend(
+                          style: GoogleFonts.beVietnamPro(
                             color: _tealDark,
                             fontSize: 10,
                             fontWeight: FontWeight.w700,

@@ -5,6 +5,7 @@ import 'package:family_guard/features/safe_zone/domain/entities/safe_zone.dart';
 import 'package:family_guard/features/safe_zone/presentation/widgets/legacy_safe_zone_scope.dart';
 import 'package:family_guard/features/safe_zone/presentation/widgets/safe_zone_active_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -50,57 +51,11 @@ class _SafeZoneOverviewScreenState extends State<SafeZoneOverviewScreen> {
       backgroundColor: const Color(0xFFF0F8F7),
       appBar: AppBackHeaderBar(
         title: 'Quản lý vùng an toàn',
-        trailingAreaWidth: 116,
-        trailing: Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => Navigator.pushNamed(context, AppRoutes.safeZoneEditActive),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6.5),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: const Color(0x3300ACB2),
-                    width: 1.2,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x0C000000),
-                      blurRadius: 4,
-                      offset: Offset(0, 1.5),
-                    ),
-                  ],
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Xem tất cả',
-                      maxLines: 1,
-                      softWrap: false,
-                      style: TextStyle(
-                        color: Color(0xFF009EA4),
-                        fontSize: 12,
-                        fontFamily: 'Lexend',
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    SizedBox(width: 4),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      color: Color(0xFF009EA4),
-                      size: 10,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        trailing: AppHeaderAction(
+          icon: Icons.format_list_bulleted_rounded,
+          tooltip: 'Xem tất cả vùng an toàn',
+          onTap: () =>
+              Navigator.pushNamed(context, AppRoutes.safeZoneEditActive),
         ),
       ),
       body: Container(
@@ -120,9 +75,9 @@ class _SafeZoneOverviewScreenState extends State<SafeZoneOverviewScreen> {
               child: Text(
                 'THÀNH VIÊN GIA ĐÌNH',
                 style: TextStyle(
-                  color: Color(0x9900ACB2),
+                  color: Color(0xFF638888),
                   fontSize: 13,
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.7,
                 ),
@@ -158,7 +113,6 @@ class _SafeZoneOverviewScreenState extends State<SafeZoneOverviewScreen> {
                                         'avatar': member.name.isEmpty
                                             ? 'T'
                                             : member.name.substring(0, 1).toUpperCase(),
-                                        'activeZones': member.zoneCount,
                                         'color': member.badgeTextColor,
                                       },
                                     ),
@@ -181,7 +135,7 @@ class _SafeZoneOverviewScreenState extends State<SafeZoneOverviewScreen> {
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                childAspectRatio: 1.08,
+                childAspectRatio: 1.45,
                 children: [
                   _ActionCard(
                     icon: Icons.add_location_alt_outlined,
@@ -199,7 +153,6 @@ class _SafeZoneOverviewScreenState extends State<SafeZoneOverviewScreen> {
                                 'avatar': members.first.name.isEmpty
                                     ? 'T'
                                     : members.first.name.substring(0, 1).toUpperCase(),
-                                'activeZones': members.first.zoneCount,
                                 'color': members.first.badgeTextColor,
                               },
                             ),
@@ -216,7 +169,7 @@ class _SafeZoneOverviewScreenState extends State<SafeZoneOverviewScreen> {
                   _ActionCard(
                     icon: Icons.notifications_active_outlined,
                     label: 'Cảnh báo',
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.safeZoneAlert),
+                    onTap: () => Navigator.pushNamed(context, AppRoutes.notifications),
                   ),
                   _ActionCard(
                     icon: Icons.settings_outlined,
@@ -279,11 +232,7 @@ class _MapCard extends StatelessWidget {
                 ),
               ),
               children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.familyguard.app',
-                  maxZoom: 19,
-                ),
+                const AppMapLayer(),
                 CircleLayer(
                   circles: zones
                       .map(
@@ -303,7 +252,7 @@ class _MapCard extends StatelessWidget {
                       .map(
                         (zone) => Marker(
                           point: LatLng(zone.latitude, zone.longitude),
-                          width: 100,
+                          width: 150,
                           height: 32,
                           child: Center(
                             child: Container(
@@ -314,10 +263,12 @@ class _MapCard extends StatelessWidget {
                               ),
                               child: Text(
                                 zone.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Color(0xFF00ACB2),
                                   fontSize: 11,
-                                  fontFamily: 'Lexend',
+                                  fontFamily: 'BeVietnamPro',
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -411,7 +362,7 @@ class _MemberCard extends StatelessWidget {
                     style: const TextStyle(
                       color: Color(0xFF0C1D1A),
                       fontSize: 15,
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -421,16 +372,16 @@ class _MemberCard extends StatelessWidget {
                     style: const TextStyle(
                       color: Color(0xFF00ACB2),
                       fontSize: 12,
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   Text(
                     member.ageGroup,
                     style: const TextStyle(
-                      color: Color(0xFF9CA3AF),
-                      fontSize: 10,
-                      fontFamily: 'Lexend',
+                      color: Color(0xFF7C8A93),
+                      fontSize: 11,
+                      fontFamily: 'BeVietnamPro',
                     ),
                   ),
                 ],
@@ -505,8 +456,8 @@ class _ActionCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Color(0xFF0C1D1A),
-                  fontSize: 12,
-                  fontFamily: 'Lexend',
+                  fontSize: 13,
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: FontWeight.w700,
                   height: 1.35,
                 ),
@@ -590,7 +541,7 @@ class _EmptyCard extends StatelessWidget {
         style: const TextStyle(
           color: Color(0xFF475569),
           fontSize: 14,
-          fontFamily: 'Lexend',
+          fontFamily: 'BeVietnamPro',
         ),
       ),
     );

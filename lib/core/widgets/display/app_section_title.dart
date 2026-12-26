@@ -31,7 +31,7 @@ class AppSectionTitle extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: GoogleFonts.publicSans(
+                style: GoogleFonts.beVietnamPro(
                   color: titleColor,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -41,7 +41,7 @@ class AppSectionTitle extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   subtitle!,
-                  style: GoogleFonts.publicSans(
+                  style: GoogleFonts.beVietnamPro(
                     color: subtitleColor,
                     fontSize: 14,
                     fontWeight: FontWeight.w400,

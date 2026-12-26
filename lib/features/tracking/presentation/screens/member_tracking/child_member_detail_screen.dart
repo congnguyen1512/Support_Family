@@ -1,4 +1,4 @@
-import 'package:family_guard/features/kid_management/presentation/screens/kid_management_screen.dart';
+import 'package:family_guard/features/tracking/presentation/screens/member_tracking/adult_member_detail_screen.dart';
 import 'package:flutter/material.dart';
 
 class ChildMemberDetailScreen extends StatelessWidget {
@@ -6,6 +6,8 @@ class ChildMemberDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const KidManagementScreen();
+    return AdultMemberDetailScreen(
+      args: AdultMemberDetailScreen.fromRoute(context),
+    );
   }
 }

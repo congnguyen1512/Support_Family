@@ -1,8 +1,11 @@
 import { supabaseAdmin } from '../../config/supabase';
+import { PushDeliveryService } from '../notifications/push-delivery.service';
 import { CreateKidReminderInput, UpdateKidReminderInput } from './kid-reminders.validation';
 import { KidReminderRecord } from './kid-reminders.types';
 
 export class KidRemindersService {
+  private readonly pushDeliveryService = new PushDeliveryService();
+
   private async ensureLinkedMember(
     ownerUid: string,
     memberUid: string,
@@ -24,7 +27,23 @@ export class KidRemindersService {
     }
   }
 
-  async listByMember(requesterUid: string, memberUid: string) {
+  async listByMember(requesterUid: string, memberUid: string, includeAll = false) {
+    if (requesterUid === memberUid && includeAll) {
+      // May cua be can toan bo lich dang bat de dat chuong cho cac ngay toi.
+      const { data, error } = await supabaseAdmin
+        .from('kid_reminder')
+        .select('*')
+        .eq('member_uid', memberUid)
+        .eq('is_active', true)
+        .order('reminder_time', { ascending: true });
+
+      if (error) {
+        throw error;
+      }
+
+      return data as KidReminderRecord[];
+    }
+
     if (requesterUid === memberUid) {
       const vietnamNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
       const todayIso = vietnamNow.toISOString().slice(0, 10);
@@ -86,6 +105,8 @@ export class KidRemindersService {
       throw error;
     }
 
+    void this.pushDeliveryService.notifyRemindersChanged(input.member_uid);
+
     return data as KidReminderRecord;
   }
 
@@ -118,6 +139,8 @@ export class KidRemindersService {
       throw error;
     }
 
+    void this.pushDeliveryService.notifyRemindersChanged(existing.member_uid);
+
     return data as KidReminderRecord;
   }
 
@@ -144,6 +167,8 @@ export class KidRemindersService {
     if (error) {
       throw error;
     }
+
+    void this.pushDeliveryService.notifyRemindersChanged(existing.member_uid);
 
     return { success: true };
   }

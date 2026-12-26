@@ -28,7 +28,7 @@ class InAppCallScreen extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF01ADB2), Color(0xFF00696C)],
+            colors: [Color(0xFF00ACB2), Color(0xFF00696C)],
           ),
         ),
         child: SafeArea(
@@ -48,21 +48,10 @@ class InAppCallScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
                 child: Column(
                   children: [
-                    Align(
-                      alignment: Alignment.topLeft,
-                      child: IconButton(
-                        onPressed: () => Navigator.maybePop(context),
-                        splashRadius: 20,
-                        icon: const Icon(
-                          Icons.shield_outlined,
-                          color: Color(0x26003536),
-                          size: 20,
-                        ),
-                      ),
-                    ),
                     Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
                         children: [
                           Container(
                             width: 64,
@@ -144,10 +133,9 @@ class InAppCallScreen extends StatelessWidget {
                             args.name,
                             style: GoogleFonts.beVietnamPro(
                               color: Colors.white,
-                              fontSize: 48,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -1.2,
-                              height: 1,
+                              fontSize: 36,
+                              fontWeight: FontWeight.w700,
+                              height: 1.2,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -201,16 +189,15 @@ class InAppCallScreen extends StatelessWidget {
                             ),
                           ),
                         ],
+                        ),
                       ),
                     ),
+                    const SizedBox(height: 16),
                     Container(
-                      padding: const EdgeInsets.fromLTRB(18, 24, 18, 32),
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.1),
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(48),
-                          topRight: Radius.circular(48),
-                        ),
+                        borderRadius: BorderRadius.circular(40),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -221,8 +208,8 @@ class InAppCallScreen extends StatelessWidget {
                           GestureDetector(
                             onTap: () => Navigator.maybePop(context),
                             child: Container(
-                              width: 80,
-                              height: 80,
+                              width: 68,
+                              height: 68,
                               decoration: const BoxDecoration(
                                 color: Color(0xFFBA1A1A),
                                 shape: BoxShape.circle,

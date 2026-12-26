@@ -56,7 +56,7 @@ class _KidHeader extends StatelessWidget {
           ),
           Text(
             'Xôi',
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF1F2937),
               fontSize: 34,
               fontWeight: FontWeight.w700,
@@ -133,7 +133,7 @@ class _KidProfileSection extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'Xôi',
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF111827),
               fontSize: 46,
               fontWeight: FontWeight.w700,
@@ -150,12 +150,12 @@ class _KidProfileSection extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.directions_walk, size: 12, color: Color(0xFF00ACB1)),
+                const Icon(Icons.directions_walk, size: 12, color: Color(0xFF00ACB2)),
                 const SizedBox(width: 6),
                 Text(
                   'Đang ở trường',
-                  style: GoogleFonts.inter(
-                    color: const Color(0xFF00ACB1),
+                  style: GoogleFonts.beVietnamPro(
+                    color: const Color(0xFF00ACB2),
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     height: 1,
@@ -222,7 +222,7 @@ class _LocationCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           'Trong vùng an toàn',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.beVietnamPro(
                             color: const Color(0xFF16A34A),
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -254,7 +254,7 @@ class _LocationCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                   backgroundColor: const Color(0xFF00ADB2),
                   elevation: 0,
-                  textStyle: GoogleFonts.inter(
+                  textStyle: GoogleFonts.beVietnamPro(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     height: 1,
@@ -282,7 +282,7 @@ class _LocationInfo extends StatelessWidget {
           'Vị trí hiện tại',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.beVietnamPro(
             color: const Color(0xFF1F2937),
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -294,7 +294,7 @@ class _LocationInfo extends StatelessWidget {
           'Trường Tiểu Học 36',
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.beVietnamPro(
             color: const Color(0xFF475569),
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -306,7 +306,7 @@ class _LocationInfo extends StatelessWidget {
           'Cập nhật 2 phút trước',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.beVietnamPro(
             color: const Color(0xFF94A3B8),
             fontSize: 12,
             fontWeight: FontWeight.w400,
@@ -346,7 +346,7 @@ class _UsageCard extends StatelessWidget {
                   children: [
                     Text(
                       'Thời gian sử dụng',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF1F2937),
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
@@ -356,7 +356,7 @@ class _UsageCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'Trung bình: 3h15m/ngày',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF64748B),
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -378,7 +378,7 @@ class _UsageCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                       '+15%',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF16A34A),
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -402,12 +402,12 @@ class _UsageCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.auto_awesome, size: 18, color: Color(0xFF00ACB1)),
+                const Icon(Icons.auto_awesome, size: 18, color: Color(0xFF00ACB2)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: RichText(
                     text: TextSpan(
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF5D7A7D),
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
@@ -530,7 +530,7 @@ class _TodayOverviewCard extends StatelessWidget {
         children: [
           Text(
             'Tổng quan hôm nay',
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF1F2937),
               fontSize: 20,
               fontWeight: FontWeight.w700,
@@ -545,7 +545,7 @@ class _TodayOverviewCard extends StatelessWidget {
                   title: 'Mục tiêu',
                   value: '3h',
                   subtitle: 'Đã dùng 2h45m',
-                  color: const Color(0xFF00ACB1),
+                  color: const Color(0xFF00ACB2),
                 ),
               ),
               const SizedBox(width: 12),
@@ -591,7 +591,7 @@ class _MiniStat extends StatelessWidget {
         children: [
           Text(
             title,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF64748B),
               fontSize: 12,
               fontWeight: FontWeight.w500,
@@ -601,7 +601,7 @@ class _MiniStat extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             value,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: color,
               fontSize: 22,
               fontWeight: FontWeight.w700,
@@ -613,7 +613,7 @@ class _MiniStat extends StatelessWidget {
             subtitle,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF64748B),
               fontSize: 11,
               fontWeight: FontWeight.w400,

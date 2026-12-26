@@ -80,7 +80,7 @@ class _FallDetectionDebugPanelState extends State<FallDetectionDebugPanel> {
                 children: [
                   Text(
                     'Fall Detection Debug',
-                    style: GoogleFonts.publicSans(
+                    style: GoogleFonts.beVietnamPro(
                       color: Colors.white,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -115,7 +115,7 @@ class _FallDetectionDebugPanelState extends State<FallDetectionDebugPanel> {
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           modelLoadError,
-                          style: GoogleFonts.publicSans(
+                          style: GoogleFonts.beVietnamPro(
                             color: const Color(0xFFFFB4B4),
                             fontSize: 11,
                             height: 1.3,
@@ -144,7 +144,7 @@ class _FallDetectionDebugPanelState extends State<FallDetectionDebugPanel> {
                             },
                             child: Text(
                               'Retry Load Model',
-                              style: GoogleFonts.publicSans(
+                              style: GoogleFonts.beVietnamPro(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -189,7 +189,7 @@ class _FallDetectionDebugPanelState extends State<FallDetectionDebugPanel> {
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           'Last sensor frame: ${DateTime.now().difference(lastSensorFrameAt).inMilliseconds} ms ago',
-                          style: GoogleFonts.publicSans(
+                          style: GoogleFonts.beVietnamPro(
                             color: Colors.white70,
                             fontSize: 11,
                           ),
@@ -200,7 +200,7 @@ class _FallDetectionDebugPanelState extends State<FallDetectionDebugPanel> {
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           'Sensor error: $sensorError',
-                          style: GoogleFonts.publicSans(
+                          style: GoogleFonts.beVietnamPro(
                             color: const Color(0xFFFFB4B4),
                             fontSize: 11,
                           ),
@@ -211,7 +211,7 @@ class _FallDetectionDebugPanelState extends State<FallDetectionDebugPanel> {
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           'Inference error: $pipelineError',
-                          style: GoogleFonts.publicSans(
+                          style: GoogleFonts.beVietnamPro(
                             color: const Color(0xFFFFB4B4),
                             fontSize: 11,
                           ),
@@ -220,7 +220,7 @@ class _FallDetectionDebugPanelState extends State<FallDetectionDebugPanel> {
                     const SizedBox(height: 12),
                     Text(
                       'Events (${history.length})',
-                      style: GoogleFonts.publicSans(
+                      style: GoogleFonts.beVietnamPro(
                         color: Colors.white70,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -230,7 +230,7 @@ class _FallDetectionDebugPanelState extends State<FallDetectionDebugPanel> {
                     if (history.isEmpty)
                       Text(
                         'No events yet',
-                        style: GoogleFonts.publicSans(
+                        style: GoogleFonts.beVietnamPro(
                           color: Colors.white54,
                           fontSize: 11,
                         ),
@@ -244,7 +244,7 @@ class _FallDetectionDebugPanelState extends State<FallDetectionDebugPanel> {
                           padding: const EdgeInsets.only(bottom: 6),
                           child: Text(
                             '${event.probability.toStringAsFixed(2)} (${diffMinutes}s ago)',
-                            style: GoogleFonts.publicSans(
+                            style: GoogleFonts.beVietnamPro(
                               color: Colors.white70,
                               fontSize: 11,
                             ),
@@ -274,11 +274,11 @@ class _FallDetectionDebugPanelState extends State<FallDetectionDebugPanel> {
       children: [
         Text(
           label,
-          style: GoogleFonts.publicSans(color: Colors.white70, fontSize: 12),
+          style: GoogleFonts.beVietnamPro(color: Colors.white70, fontSize: 12),
         ),
         Text(
           value,
-          style: GoogleFonts.publicSans(
+          style: GoogleFonts.beVietnamPro(
             color: valueColor,
             fontSize: 12,
             fontWeight: FontWeight.w600,

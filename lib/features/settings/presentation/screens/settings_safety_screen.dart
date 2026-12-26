@@ -1,4 +1,6 @@
 import 'package:family_guard/core/constants/app_routes.dart';
+import 'package:family_guard/core/fall_detection/data/fall_detection_service.dart';
+import 'package:family_guard/core/storage/user_preferences.dart';
 import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/core/widgets/app_flow_bottom_nav.dart';
 import 'package:flutter/material.dart';
@@ -23,10 +25,31 @@ class SettingsSafetyScreen extends StatefulWidget {
 }
 
 class _SettingsSafetyScreenState extends State<SettingsSafetyScreen> {
-  bool autoShareLocation = true;
-  bool fallDetection = true;
-  bool sosConfirmation = false;
-  bool routeHistory = true;
+  final _prefs = UserPreferences.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefs.addListener(_onPrefsChanged);
+    _prefs.load();
+  }
+
+  @override
+  void dispose() {
+    _prefs.removeListener(_onPrefsChanged);
+    super.dispose();
+  }
+
+  void _onPrefsChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  Future<void> _setFallDetection(bool enabled) async {
+    await _prefs.set(PrefKeys.fallDetection, enabled);
+    await FallDetectionService.instance.applyPreference();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,91 +58,105 @@ class _SettingsSafetyScreenState extends State<SettingsSafetyScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppBackHeaderBar(
-                    title: 'An Toàn',
-                    onBack: () => Navigator.maybePop(context),
-                    padding: EdgeInsets.zero,
-                    titleFontSize: 20,
-                  ),
-                  const SizedBox(height: 24),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text(
-                      'Tùy chỉnh những hành động tự động khi có sự cố để gia đình nhận thông tin nhanh và chính xác hơn.',
-                      style: GoogleFonts.beVietnamPro(
-                        color: const Color(0xFF638888),
-                        fontSize: 13,
-                        height: 1.5,
-                      ),
+            Column(
+              children: [
+                AppBackHeaderBar(
+                  title: 'An toàn',
+                  onBack: () => Navigator.maybePop(context),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            'Tùy chỉnh những hành động tự động khi có sự cố để gia đình nhận thông tin nhanh và chính xác hơn.',
+                            style: GoogleFonts.beVietnamPro(
+                              color: const Color(0xFF638888),
+                              fontSize: 13,
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        const _SafetySectionLabel(title: 'Tự động'),
+                        const SizedBox(height: 8),
+                        _SafetyCard(
+                          children: [
+                            _SafetyToggleRow(
+                              title: 'Chia sẻ vị trí khi có SOS',
+                              subtitle: 'Gửi vị trí hiện tại đến người thân',
+                              value: _prefs.flag(
+                                PrefKeys.sosShareLocation,
+                                fallback: true,
+                              ),
+                              onChanged: (value) =>
+                                  _prefs.set(PrefKeys.sosShareLocation, value),
+                            ),
+                            _divider(),
+                            _SafetyToggleRow(
+                              title: 'Phát hiện té ngã',
+                              subtitle: 'Chạy trên máy của người cao tuổi khi app mở',
+                              value: _prefs.flag(
+                                PrefKeys.fallDetection,
+                                fallback: true,
+                              ),
+                              onChanged: _setFallDetection,
+                            ),
+                            _divider(),
+                            _SafetyToggleRow(
+                              title: 'Yêu cầu xác nhận SOS',
+                              subtitle: 'Hạn chế bấm nhầm trong 5 giây đầu (sắp có)',
+                              value: _prefs.flag(
+                                PrefKeys.sosConfirmation,
+                                fallback: false,
+                              ),
+                              onChanged: (value) =>
+                                  _prefs.set(PrefKeys.sosConfirmation, value),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        const _SafetySectionLabel(title: 'Quản lý'),
+                        const SizedBox(height: 8),
+                        _SafetyCard(
+                          children: [
+                            _ActionRow(
+                              title: 'Liên hệ ưu tiên',
+                              subtitle: 'Người cần gọi trước khi có chuyện khẩn cấp',
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.priorityContacts,
+                              ),
+                            ),
+                            _divider(),
+                            _SafetyToggleRow(
+                              title: 'Lưu lịch sử di chuyển',
+                              subtitle: 'Cho gia đình xem lại lộ trình của bạn',
+                              value: _prefs.flag(
+                                PrefKeys.routeHistory,
+                                fallback: true,
+                              ),
+                              onChanged: (value) =>
+                                  _prefs.set(PrefKeys.routeHistory, value),
+                            ),
+                            _divider(),
+                            _ActionRow(
+                              title: 'Mở vùng an toàn',
+                              subtitle: 'Thiết lập nhanh khu vực cần theo dõi',
+                              onTap: () =>
+                                  Navigator.pushNamed(context, AppRoutes.safeZone),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  const _SafetySectionLabel(title: 'Tự động'),
-                  const SizedBox(height: 8),
-                  _SafetyCard(
-                    children: [
-                      _SafetyToggleRow(
-                        title: 'Chia sẻ vị trí khi có SOS',
-                        subtitle: 'Gửi vị trí hiện tại đến người thân',
-                        value: autoShareLocation,
-                        onChanged: (value) =>
-                            setState(() => autoShareLocation = value),
-                      ),
-                      _divider(),
-                      _SafetyToggleRow(
-                        title: 'Phát hiện té ngã',
-                        subtitle: 'Ưu tiên cảnh báo cho người cao tuổi',
-                        value: fallDetection,
-                        onChanged: (value) =>
-                            setState(() => fallDetection = value),
-                      ),
-                      _divider(),
-                      _SafetyToggleRow(
-                        title: 'Yêu cầu xác nhận SOS',
-                        subtitle: 'Hạn chế bấm nhầm trong 5 giây đầu',
-                        value: sosConfirmation,
-                        onChanged: (value) =>
-                            setState(() => sosConfirmation = value),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  const _SafetySectionLabel(title: 'Quản lý'),
-                  const SizedBox(height: 8),
-                  _SafetyCard(
-                    children: [
-                      _ActionRow(
-                        title: 'Liên hệ ưu tiên',
-                        subtitle: 'Chỉnh sửa người nhận cảnh báo',
-                        onTap: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.priorityContacts,
-                        ),
-                      ),
-                      _divider(),
-                      _SafetyToggleRow(
-                        title: 'Lưu lịch sử di chuyển',
-                        subtitle: 'Dùng cho màn xem lại lộ trình',
-                        value: routeHistory,
-                        onChanged: (value) =>
-                            setState(() => routeHistory = value),
-                      ),
-                      _divider(),
-                      _ActionRow(
-                        title: 'Mở vùng an toàn',
-                        subtitle: 'Thiết lập nhanh khu vực cần theo dõi',
-                        onTap: () =>
-                            Navigator.pushNamed(context, AppRoutes.safeZone),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
             Positioned(
               left: 0,
@@ -151,7 +188,7 @@ class _SafetySectionLabel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Text(
         title.toUpperCase(),
-        style: GoogleFonts.inter(
+        style: GoogleFonts.beVietnamPro(
           color: const Color(0xFF638888),
           fontSize: 12,
           fontWeight: FontWeight.w600,
@@ -211,7 +248,7 @@ class _SafetyToggleRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF111818),
                     fontSize: 17,
                     fontWeight: FontWeight.w500,
@@ -220,7 +257,7 @@ class _SafetyToggleRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF638888),
                     fontSize: 13,
                   ),
@@ -231,7 +268,7 @@ class _SafetyToggleRow extends StatelessWidget {
           Switch(
             value: value,
             activeThumbColor: Colors.white,
-            activeTrackColor: const Color(0xFF2DD4BF),
+            activeTrackColor: const Color(0xFF00ACB2),
             inactiveThumbColor: Colors.white,
             inactiveTrackColor: const Color(0xFFE5E7EB),
             onChanged: onChanged,
@@ -267,7 +304,7 @@ class _ActionRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.beVietnamPro(
                       color: const Color(0xFF111818),
                       fontSize: 17,
                       fontWeight: FontWeight.w500,
@@ -276,7 +313,7 @@ class _ActionRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.beVietnamPro(
                       color: const Color(0xFF638888),
                       fontSize: 13,
                     ),

@@ -1,5 +1,6 @@
 import 'package:family_guard/core/widgets/app_bottom_menu.dart';
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
@@ -58,11 +59,7 @@ class _MapLayer extends StatelessWidget {
                   maxZoom: 18,
                 ),
                 children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.familyguard.app',
-                  ),
+                  const AppMapLayer(),
                   const CircleLayer(
                     circles: [
                       CircleMarker(

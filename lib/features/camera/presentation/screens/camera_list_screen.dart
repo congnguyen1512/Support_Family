@@ -1,25 +1,21 @@
 import 'dart:ui';
 
 import 'package:family_guard/core/constants/app_routes.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
+import 'package:family_guard/features/camera/data/saved_camera.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-const _kCameraPreviewImage = 'assets/images/image_family.png';
 const _kScreenBackground = Color(0xFFF0F8F7);
-const _kHeaderBackground = Color(0xB3F8FAFC);
-const _kTitleColor = Color(0xFF0D9488);
-const _kPrimaryCta = Color(0xFF00ACB1);
+const _kPrimaryCta = Color(0xFF00ACB2);
 const _kBodyText = Color(0xFF3C4949);
 
 class CameraListScreen extends StatefulWidget {
   const CameraListScreen({
     super.key,
-    this.hasCamera = false,
     this.showSuccessPopup = false,
   });
 
-  final bool hasCamera;
   final bool showSuccessPopup;
 
   @override
@@ -27,8 +23,15 @@ class CameraListScreen extends StatefulWidget {
 }
 
 class _CameraListScreenState extends State<CameraListScreen> {
-  late final bool _hasCamera = widget.hasCamera;
+  List<SavedCamera>? _cameras;
+  final Map<String, bool> _reachable = {};
   bool _didShowSuccessPopup = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
 
   @override
   void didChangeDependencies() {
@@ -79,7 +82,7 @@ class _CameraListScreenState extends State<CameraListScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Thêm camera thành công',
+                  'Đã lưu camera',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF0F172A),
@@ -90,7 +93,7 @@ class _CameraListScreenState extends State<CameraListScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Camera đã được liên kết. Bạn có thể xem trực tiếp và nhận cảnh báo khi có chuyển động bất thường.',
+                  'Camera đã có trong danh sách. Tính năng xem hình trực tiếp sẽ có trong bản sau.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF3C4949),
@@ -129,71 +132,50 @@ class _CameraListScreenState extends State<CameraListScreen> {
     );
   }
 
-  Future<void> _showCameraNotificationDialog(BuildContext context) async {
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          title: Text(
-            'Bật thông báo camera?',
-            style: GoogleFonts.beVietnamPro(
-              color: const Color(0xFF0F172A),
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          content: Text(
-            'Bạn muốn nhận cảnh báo từ camera Phòng khách khi phát hiện chuyển động bất thường chứ?',
-            style: GoogleFonts.beVietnamPro(
-              color: const Color(0xFF3C4949),
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              height: 1.5,
-            ),
-          ),
-          actionsPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(
-                'Hủy',
-                style: GoogleFonts.beVietnamPro(
-                  color: const Color(0xFF64748B),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _kPrimaryCta,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: Text(
-                'Xác nhận',
-                style: GoogleFonts.beVietnamPro(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        );
-      },
-    );
+  Future<void> _load() async {
+    final cameras = await CameraStore.load();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _cameras = cameras);
+    await Future.wait(cameras.map(_check));
+  }
 
-    if (accepted == true && context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Đã bật thông báo cho camera Phòng khách.'),
-            behavior: SnackBarBehavior.floating,
+  Future<void> _check(SavedCamera camera) async {
+    setState(() => _reachable.remove(camera.url));
+    final reachable = await SavedCamera.isReachable(camera.url);
+    if (mounted) {
+      setState(() => _reachable[camera.url] = reachable);
+    }
+  }
+
+  Future<void> _remove(int index) async {
+    final cameras = [..._cameras!];
+    final camera = cameras[index];
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Xóa camera'),
+        content: Text('Xóa ${camera.name} khỏi danh sách?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
           ),
-        );
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      return;
+    }
+    cameras.removeAt(index);
+    final saved = await CameraStore.save(cameras);
+    if (mounted && saved) {
+      setState(() => _cameras = cameras);
     }
   }
 
@@ -211,9 +193,13 @@ class _CameraListScreenState extends State<CameraListScreen> {
             constraints: const BoxConstraints(maxWidth: 430),
             child: Column(
               children: [
-                _TopAppBar(
-                  onBack: () => Navigator.maybePop(context),
-                  onAdd: () => _startAddCameraFlow(context),
+                AppBackHeaderBar(
+                  title: 'Danh sách camera',
+                  trailing: AppHeaderAction(
+                    icon: Icons.add_rounded,
+                    tooltip: 'Thêm camera',
+                    onTap: () => _startAddCameraFlow(context),
+                  ),
                 ),
                 Expanded(
                   child: Stack(
@@ -232,7 +218,7 @@ class _CameraListScreenState extends State<CameraListScreen> {
                         top: 250,
                         child: _BackgroundOrb(
                           size: 192,
-                          color: Color(0xFF00ACB1),
+                          color: Color(0xFF00ACB2),
                           opacity: 0.2,
                         ),
                       ),
@@ -241,10 +227,25 @@ class _CameraListScreenState extends State<CameraListScreen> {
                         child: Column(
                           children: [
                             const SizedBox(height: 8),
-                            if (_hasCamera) ...[
-                              _CameraFilledCard(
-                                onNotificationTap: () =>
-                                    _showCameraNotificationDialog(context),
+                            if (_cameras == null)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 80),
+                                child: CircularProgressIndicator(),
+                              )
+                            else if (_cameras!.isNotEmpty) ...[
+                              for (var i = 0; i < _cameras!.length; i++)
+                                _CameraCard(
+                                  camera: _cameras![i],
+                                  reachable: _reachable[_cameras![i].url],
+                                  onCheck: () => _check(_cameras![i]),
+                                  onRemove: () => _remove(i),
+                                ),
+                              Text(
+                                'Chưa xem được hình trực tiếp trong bản này.',
+                                style: GoogleFonts.beVietnamPro(
+                                  color: _kBodyText,
+                                  fontSize: 13,
+                                ),
                               ),
                             ] else ...[
                               const SizedBox(height: 16),
@@ -272,202 +273,83 @@ class _CameraListScreenState extends State<CameraListScreen> {
   }
 }
 
-class _TopAppBar extends StatelessWidget {
-  const _TopAppBar({required this.onBack, required this.onAdd});
+class _CameraCard extends StatelessWidget {
+  const _CameraCard({
+    required this.camera,
+    required this.reachable,
+    required this.onCheck,
+    required this.onRemove,
+  });
 
-  final VoidCallback onBack;
-  final VoidCallback onAdd;
+  final SavedCamera camera;
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.fromLTRB(18, 0, 14, 0),
-      decoration: const BoxDecoration(
-        color: _kHeaderBackground,
-        border: Border(bottom: BorderSide(color: Color(0x80E2E8F0))),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x80E2E8F0),
-            blurRadius: 2,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                AppBackButton(
-                  onPressed: onBack,
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  'Danh sách camera',
-                  style: GoogleFonts.beVietnamPro(
-                    color: _kTitleColor,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    height: 28 / 18,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          InkWell(
-            onTap: onAdd,
-            borderRadius: BorderRadius.circular(999),
-            child: Container(
-              width: 35,
-              height: 35,
-              decoration: BoxDecoration(
-                color: const Color(0xFF33BDC1),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF33BDC1).withValues(alpha: 0.35),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.add_rounded,
-                size: 20,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CameraFilledCard extends StatelessWidget {
-  const _CameraFilledCard({required this.onNotificationTap});
-
-  final VoidCallback onNotificationTap;
+  /// `null` khi đang kiểm tra.
+  final bool? reachable;
+  final VoidCallback onCheck;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
+    final (label, color) = switch (reachable) {
+      null => ('Đang kiểm tra...', const Color(0xFF94A3B8)),
+      true => ('Kết nối được', const Color(0xFF00ACB2)),
+      false => ('Không kết nối được', const Color(0xFFEF4444)),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(32),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x26000000),
-            blurRadius: 18,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(32),
-              topRight: Radius.circular(32),
-            ),
-            child: AspectRatio(
-              aspectRatio: 16 / 9,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.asset(_kCameraPreviewImage, fit: BoxFit.cover),
-                  Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Color(0x00000000),
-                          Color(0x00000000),
-                          Color(0x99000000),
-                        ],
-                        stops: [0.0, 0.55, 1.0],
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 8, 16),
+          child: Row(
+            children: [
+              const Icon(Icons.videocam_rounded, color: _kPrimaryCta, size: 28),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      camera.name,
+                      style: GoogleFonts.beVietnamPro(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-                  Positioned(
-                    right: 16,
-                    bottom: 16,
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: const Color(0xB3FFFFFF),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: const Icon(
-                        Icons.fullscreen,
-                        color: Color(0xFF3C4949),
-                        size: 20,
+                    Text(
+                      camera.displayAddress,
+                      style: GoogleFonts.beVietnamPro(
+                        color: _kBodyText,
+                        fontSize: 13,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      label,
+                      style: GoogleFonts.beVietnamPro(
+                        color: color,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              IconButton(
+                tooltip: 'Kiểm tra lại',
+                onPressed: onCheck,
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+              IconButton(
+                tooltip: 'Xóa camera',
+                onPressed: onRemove,
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 16, 18),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Phòng khách',
-                        style: GoogleFonts.beVietnamPro(
-                          color: const Color(0xFF161D1D),
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          height: 28 / 18,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF00ACB2),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Trực tuyến',
-                            style: GoogleFonts.beVietnamPro(
-                              color: const Color(0xFF3C4949),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              height: 20 / 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: onNotificationTap,
-                  icon: const Icon(
-                    Icons.settings,
-                    color: Color(0xFF0A6F74),
-                    size: 20,
-                  ),
-                  tooltip: 'Thông báo camera',
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -584,7 +466,7 @@ class _EmptyCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            'Bắt đầu bảo vệ người thân bằng\ncách kết nối camera giám sát AI\ntrong nhà bạn.',
+            'Bắt đầu bảo vệ người thân bằng\ncách thêm camera trong nhà bạn.',
             textAlign: TextAlign.center,
             style: GoogleFonts.beVietnamPro(
               color: _kBodyText,
@@ -610,7 +492,7 @@ class _EmptyCard extends StatelessWidget {
               ),
               child: Text(
                 'Kết nối ngay',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.beVietnamPro(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   height: 20 / 14,

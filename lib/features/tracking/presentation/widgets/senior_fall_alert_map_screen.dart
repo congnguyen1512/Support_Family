@@ -4,6 +4,7 @@ import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
 import 'package:family_guard/features/calling/presentation/screens/call_flow_models.dart';
 import 'package:family_guard/features/tracking/presentation/screens/member_tracking/member_tracking_models.dart';
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
@@ -14,11 +15,13 @@ class SeniorFallAlertMapScreen extends StatefulWidget {
     this.fallLatitude,
     this.fallLongitude,
     this.seniorLabel,
+    this.statusText = 'Phát hiện té ngã',
   });
 
   final double? fallLatitude;
   final double? fallLongitude;
   final String? seniorLabel;
+  final String statusText;
 
   @override
   State<SeniorFallAlertMapScreen> createState() =>
@@ -41,7 +44,6 @@ class _SeniorFallAlertMapScreenState extends State<SeniorFallAlertMapScreen> {
         ? LatLng(widget.fallLatitude!, widget.fallLongitude!)
         : const LatLng(16.0544, 108.2022);
     final displayName = _displayName(widget.seniorLabel);
-    const statusText = 'Phát hiện té ngã';
     final showBottomNav = _sheetExtent <= (_sheetMinSize + 0.015);
 
     return Scaffold(
@@ -96,7 +98,7 @@ class _SeniorFallAlertMapScreenState extends State<SeniorFallAlertMapScreen> {
                         return _AlertBottomSheet(
                           scrollController: controller,
                           displayName: displayName,
-                          statusText: statusText,
+                          statusText: widget.statusText,
                           hasLocation: hasLocation,
                         );
                       },
@@ -121,7 +123,7 @@ class _SeniorFallAlertMapScreenState extends State<SeniorFallAlertMapScreen> {
   }
 }
 
-class _AlertMapLayer extends StatelessWidget {
+class _AlertMapLayer extends StatefulWidget {
   const _AlertMapLayer({
     required this.focusPoint,
     required this.displayName,
@@ -133,30 +135,44 @@ class _AlertMapLayer extends StatelessWidget {
   final bool hasLocation;
 
   @override
+  State<_AlertMapLayer> createState() => _AlertMapLayerState();
+}
+
+class _AlertMapLayerState extends State<_AlertMapLayer> {
+  final MapController _mapController = MapController();
+
+  double get _zoom => widget.hasLocation ? 15.2 : 12.7;
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Stack(
       children: [
         Positioned.fill(
           child: FlutterMap(
+            mapController: _mapController,
             options: MapOptions(
-              initialCenter: focusPoint,
-              initialZoom: hasLocation ? 15.2 : 12.7,
+              initialCenter: widget.focusPoint,
+              initialZoom: _zoom,
               minZoom: 3,
               maxZoom: 18,
             ),
             children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.familyguard.app',
-              ),
+              const AppMapLayer(),
               MarkerLayer(
                 markers: [
-                  Marker(
-                    point: focusPoint,
+                  if (widget.hasLocation)
+                    Marker(
+                    point: widget.focusPoint,
                     width: 120,
                     height: 140,
                     alignment: Alignment.topCenter,
-                    child: _AlertMarker(label: displayName),
+                    child: _AlertMarker(label: widget.displayName),
                   ),
                 ],
               ),
@@ -168,9 +184,16 @@ class _AlertMapLayer extends StatelessWidget {
           top: 365,
           child: Column(
             children: [
-              _MapActionButton(icon: Icons.gps_fixed, onTap: () {}),
+              // Đưa bản đồ về đúng nơi phát hiện té ngã.
+              _MapActionButton(
+                icon: Icons.gps_fixed,
+                onTap: () => _mapController.move(widget.focusPoint, _zoom),
+              ),
               const SizedBox(height: 12),
-              _MapActionButton(icon: Icons.layers_outlined, onTap: () {}),
+              _MapActionButton(
+                icon: Icons.layers_outlined,
+                onTap: () => showMapStylePicker(context),
+              ),
             ],
           ),
         ),
@@ -292,7 +315,7 @@ class _AlertMarkerState extends State<_AlertMarker>
               ),
               child: Text(
                 widget.label,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFF0F172A),
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -405,7 +428,7 @@ class _AlertBottomSheet extends StatelessWidget {
                       children: [
                         Text(
                           displayName,
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.beVietnamPro(
                             fontSize: 28,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF0F172A),
@@ -415,7 +438,7 @@ class _AlertBottomSheet extends StatelessWidget {
                         const SizedBox(height: 6),
                         Text(
                           statusText,
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.beVietnamPro(
                             fontSize: 22,
                             fontWeight: FontWeight.w500,
                             color: const Color(0xFFFF6B6B),
@@ -435,7 +458,7 @@ class _AlertBottomSheet extends StatelessWidget {
                             ),
                             child: Text(
                               'Đang chờ tọa độ từ DB',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.beVietnamPro(
                                 color: const Color(0xFFB91C1C),
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
@@ -473,7 +496,7 @@ class _AlertBottomSheet extends StatelessWidget {
                   icon: const Icon(Icons.call_rounded, size: 20),
                   label: Text(
                     'Gọi ngay',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.beVietnamPro(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),

@@ -7,6 +7,7 @@ import 'package:family_guard/features/camera/presentation/screens/camera_list_sc
 import 'package:family_guard/features/checkin_reminder/presentation/screens/checkin_reminder_screen.dart';
 import 'package:family_guard/features/checkin_reminder/presentation/screens/checkin_reminder_kid_reminder_screen.dart';
 import 'package:family_guard/features/checkin_reminder/presentation/widgets/checkin_reminder_selected_screen.dart';
+import 'package:family_guard/features/emotion/data/mood_repository.dart';
 import 'package:family_guard/features/emotion/presentation/screens/emotion_pulse_screen.dart';
 import 'package:family_guard/features/emotion/presentation/widgets/emotion_journal_screen.dart';
 import 'package:family_guard/features/home/presentation/screens/kid_profile_screen.dart';
@@ -16,6 +17,7 @@ import 'package:family_guard/features/home/presentation/screens/senior_homepage.
 import 'package:family_guard/features/login/presentation/screens/forgot_password_screen.dart';
 import 'package:family_guard/features/login/presentation/screens/login_screen.dart';
 import 'package:family_guard/features/medical/presentation/screens/medical_appointment_screen.dart';
+import 'package:family_guard/features/priority_contacts/presentation/priority_contacts_screen.dart';
 import 'package:family_guard/features/member_management/presentation/models/member_management_demo_data.dart';
 import 'package:family_guard/features/member_management/presentation/widgets/add_member_screen.dart';
 import 'package:family_guard/features/member_management/presentation/widgets/member_detail_figma_screen.dart';
@@ -63,7 +65,6 @@ import 'package:family_guard/features/tracking/presentation/screens/activity_his
 import 'package:family_guard/features/tracking/presentation/screens/family_map_screen.dart';
 import 'package:family_guard/features/tracking/presentation/screens/member_tracking/adult_member_detail_screen.dart';
 import 'package:family_guard/features/tracking/presentation/screens/member_tracking/child_member_detail_screen.dart';
-import 'package:family_guard/features/tracking/presentation/screens/member_tracking/member_tracking_models.dart';
 import 'package:family_guard/features/tracking/presentation/screens/member_tracking/route_playback_screen.dart';
 import 'package:family_guard/features/tracking/presentation/screens/member_tracking/senior_member_detail_screen.dart';
 import 'package:family_guard/features/tracking/presentation/widgets/activity_report_screen.dart';
@@ -127,28 +128,29 @@ class AppRouter {
       final args = ModalRoute.of(context)?.settings.arguments;
       final rawMap = args is Map ? args : const <Object?, Object?>{};
       return CameraListScreen(
-        hasCamera: rawMap['hasCamera'] == true,
         showSuccessPopup: rawMap['showSuccessPopup'] == true,
       );
     },
     AppRoutes.cameraAddConnect: (context) => const CameraAddConnectScreen(),
     AppRoutes.cameraAddConnectPreview: (context) =>
-        const CameraAddConnectPreviewScreen(),
-    AppRoutes.cameraAddSetup: (context) => const CameraAddSetupScreen(),
-    AppRoutes.cameraAddComplete: (context) => const CameraAddCompleteScreen(),
+        const CameraAddConnectScreen(),
+    AppRoutes.cameraAddSetup: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      return args is String
+          ? CameraAddSetupScreen(url: args)
+          : const CameraAddConnectScreen();
+    },
+    AppRoutes.cameraAddComplete: (context) => const CameraListScreen(),
     AppRoutes.passwordSecurity: (context) => const PasswordSecurityScreen(),
     AppRoutes.notifications: (context) => const NotificationScreen(),
     AppRoutes.memberManagement: (context) => const ThanhVienScreen(),
     AppRoutes.memberList: (context) => const ThanhVienScreen(),
     AppRoutes.memberDetails: (context) {
       final args = ModalRoute.of(context)?.settings.arguments;
-      final member = args is MemberManagementMember
-          ? args
-          : memberManagementMembers.first;
-      if (member.role == MemberRole.child) {
-        return const ChildMemberDetailScreen();
-      }
-      return MemberDetailFigmaScreen(member: member);
+      // Không có thành viên cụ thể thì mở danh sách để chọn.
+      return args is MemberManagementMember
+          ? MemberDetailFigmaScreen(member: args)
+          : const ThanhVienScreen();
     },
     AppRoutes.addMember: (context) {
       final args = ModalRoute.of(context)?.settings.arguments;
@@ -194,8 +196,9 @@ class AppRouter {
         _safeZoneRoute(const SafeZoneMemberScreen()),
     AppRoutes.safeZoneEditActive: (context) =>
         _safeZoneRoute(const SafeZoneEditActiveScreen()),
-    // AppRoutes.priorityContacts: (context) => const PriorityContactsScreen(),
-    // AppRoutes.addPriorityContact: (context) => const AddPriorityContactScreen(),
+    AppRoutes.priorityContacts: (context) => const PriorityContactsScreen(),
+    AppRoutes.addPriorityContact: (context) =>
+        const PriorityContactsScreen(openEditor: true),
     AppRoutes.checkinReminder: (context) => const CheckinReminderScreen(),
     AppRoutes.checkinReminderKid: (context) => CheckinReminderKidReminderScreen(
       args: CheckinReminderKidReminderScreen.fromRoute(context),
@@ -235,7 +238,10 @@ class AppRouter {
         args: args is PhysicalActivityArgs ? args : null,
       );
     },
-    AppRoutes.emotionPulse: (context) => const EmotionPulseScreen(),
+    AppRoutes.emotionPulse: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      return EmotionPulseScreen(member: args is MemberMood ? args : null);
+    },
     AppRoutes.emotionJournal: (context) => const EmotionJournalScreen(),
     AppRoutes.kidManagement: (context) => const ChildMemberDetailScreen(),
     AppRoutes.adultMemberDetail: (context) => AdultMemberDetailScreen(

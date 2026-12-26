@@ -359,7 +359,7 @@ export class AuthService {
   }
 
   async deleteAccount(uid: string) {
-    await supabaseAdmin.from('relationships').delete().or(`owner_uid.eq.${uid},relation_uid.eq.${uid}`);
+    await supabaseAdmin.from('relationship').delete().or(`uid.eq.${uid},relation_id.eq.${uid}`);
     await supabaseAdmin.from('safe_zones').delete().or(`owner_uid.eq.${uid},target_uid.eq.${uid}`);
     await supabaseAdmin.from('user_info').delete().eq('uid', uid);
 

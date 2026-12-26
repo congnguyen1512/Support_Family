@@ -17,6 +17,16 @@ abstract class HealthTrackingRemoteDataSource {
     DateTime? completedAt,
   });
   Future<void> deleteLog(int id);
+
+  /// Mọi lần nhắc trong tháng, kể cả lần bị bỏ lỡ; mới nhất đứng trước.
+  Future<List<HealthActivityLogModel>> getMonth({
+    String? memberUid,
+    required int year,
+    required int month,
+  });
+
+  /// [source] là `reminder` hoặc `kid_reminder`.
+  Future<void> completeReminder({required String source, required int id});
 }
 
 class HealthTrackingRemoteDataSourceImpl
@@ -104,6 +114,37 @@ class HealthTrackingRemoteDataSourceImpl
 
     final map = response is Map ? Map<String, dynamic>.from(response) : <String, dynamic>{};
     return HealthActivityLogModel.fromJson(map);
+  }
+
+  @override
+  Future<List<HealthActivityLogModel>> getMonth({
+    String? memberUid,
+    required int year,
+    required int month,
+  }) async {
+    final response = await _apiClient.get(
+      ApiEndpoints.healthMonth,
+      queryParameters: {
+        'year': '$year',
+        'month': '$month',
+        'member_uid': ?memberUid,
+      },
+    );
+    return [
+      for (final item in response as List)
+        HealthActivityLogModel.fromJson(Map<String, dynamic>.from(item as Map)),
+    ];
+  }
+
+  @override
+  Future<void> completeReminder({
+    required String source,
+    required int id,
+  }) async {
+    await _apiClient.post(
+      ApiEndpoints.healthComplete,
+      body: {'source': source, 'id': id},
+    );
   }
 
   @override

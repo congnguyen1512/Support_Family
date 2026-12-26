@@ -5,6 +5,7 @@ import 'package:family_guard/features/calling/presentation/screens/call_flow_mod
 import 'package:family_guard/features/calling/presentation/widgets/call_bottom_sheets.dart';
 import 'package:family_guard/features/tracking/presentation/screens/member_tracking/member_tracking_models.dart';
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
@@ -406,11 +407,7 @@ class _LocationCardState extends State<_LocationCard>
                       maxZoom: 18,
                     ),
                     children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'com.familyguard.app',
-                      ),
+                      const AppMapLayer(),
                       const CircleLayer(
                         circles: [
                           CircleMarker(

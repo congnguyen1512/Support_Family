@@ -13,9 +13,18 @@ abstract class LocationRepository {
     String? city,
     String? country,
     String? placeName,
+    int? batteryLevel,
+    bool saveHistory = true,
     String? timestamp,
   });
 
   Future<UserLocation?> getMyLocation();
   Future<List<UserLocation>> getFamilyLocations();
+
+  /// Các vị trí đã ghi trong khoảng [from]..[to], cũ nhất trước.
+  Future<List<UserLocation>> getLocationHistory({
+    required String memberId,
+    required DateTime from,
+    required DateTime to,
+  });
 }

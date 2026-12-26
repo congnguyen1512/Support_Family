@@ -1,6 +1,6 @@
 import 'package:family_guard/core/di/app_dependencies.dart';
 import 'package:family_guard/core/routes/app_routes.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/core/theme/app_colors.dart';
 import 'package:family_guard/core/utils/responsive/responsive.dart';
 import 'package:family_guard/features/member_management/domain/entities/relationship.dart';
@@ -248,29 +248,7 @@ class CheckinReminderMemberListScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: ResponsiveHelper.horizontalPadding(context),
-                  vertical: 12,
-                ),
-                child: Row(
-                  children: [
-                    AppBackButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      'Danh sách thành viên',
-                      style: TextStyle(
-                        fontFamily: 'Lexend',
-                        fontSize: ResponsiveHelper.sp(context, 20),
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF006D5B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              const AppBackHeaderBar(title: 'Danh sách thành viên'),
               const SizedBox(height: 8),
               Expanded(
                 child: FutureBuilder<List<_MemberItem>>(
@@ -285,7 +263,7 @@ class CheckinReminderMemberListScreen extends StatelessWidget {
                         child: Text(
                           'Không thể tải danh sách thành viên.',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                             color: Color(0xFF64748B),
@@ -300,7 +278,7 @@ class CheckinReminderMemberListScreen extends StatelessWidget {
                         child: Text(
                           'Chưa có thành viên đã liên kết.',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                             color: Color(0xFF64748B),
@@ -372,7 +350,7 @@ class CheckinReminderMemberListScreen extends StatelessWidget {
                                       Text(
                                         member.name,
                                         style: const TextStyle(
-                                          fontFamily: 'Lexend',
+                                          fontFamily: 'BeVietnamPro',
                                           fontSize: 16,
                                           fontWeight: FontWeight.w700,
                                           color: Color(0xFF0C1D1A),
@@ -382,7 +360,7 @@ class CheckinReminderMemberListScreen extends StatelessWidget {
                                       Text(
                                         member.roleLabel,
                                         style: const TextStyle(
-                                          fontFamily: 'Lexend',
+                                          fontFamily: 'BeVietnamPro',
                                           fontSize: 13,
                                           fontWeight: FontWeight.w500,
                                           color: Color(0xFF00ACB2),

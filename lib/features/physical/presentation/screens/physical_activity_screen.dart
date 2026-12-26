@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:family_guard/core/widgets/app_dialog.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/core/theme/app_colors.dart';
 import 'package:family_guard/core/utils/responsive/responsive_helper.dart';
 
@@ -215,7 +215,7 @@ class _PhysicalActivityScreenState extends State<PhysicalActivityScreen>
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(msg,
-            style: const TextStyle(fontFamily: 'Lexend', color: Colors.white)),
+            style: const TextStyle(fontFamily: 'BeVietnamPro', color: Colors.white)),
         backgroundColor: AppColors.primary,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -441,7 +441,7 @@ class _PhysicalActivityScreenState extends State<PhysicalActivityScreen>
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
                     children: [
                       _buildDashboard(),
                       const SizedBox(height: 20),
@@ -466,7 +466,7 @@ class _PhysicalActivityScreenState extends State<PhysicalActivityScreen>
         icon: const Icon(Icons.add_rounded, color: Colors.white),
         label: const Text('Thêm hoạt động',
             style: TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w600,
                 color: Colors.white)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -477,37 +477,9 @@ class _PhysicalActivityScreenState extends State<PhysicalActivityScreen>
 
   // ── Header ──────────────────────────────────────────────────────
   Widget _buildHeader() {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        ResponsiveHelper.horizontalPadding(context),
-        16,
-        ResponsiveHelper.horizontalPadding(context),
-        12,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.gradientStart, AppColors.background],
-        ),
-      ),
-      child: Row(children: [
-        AppBackButton(
-          onPressed: () => Navigator.pop(context),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            'Hoạt động thể chất',
-            style: TextStyle(
-              fontFamily: 'Lexend',
-              fontSize: ResponsiveHelper.sp(context, 20),
-              fontWeight: FontWeight.w700,
-              color: AppColors.primaryDark,
-            ),
-          ),
-        ),
-      ]),
+    return AppBackHeaderBar(
+      title: 'Hoạt động thể chất',
+      onBack: () => Navigator.pop(context),
     );
   }
 
@@ -530,7 +502,7 @@ class _PhysicalActivityScreenState extends State<PhysicalActivityScreen>
       child: Column(children: [
         const Text('Hôm nay',
             style: TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textSecondary)),
@@ -604,7 +576,7 @@ class _PhysicalActivityScreenState extends State<PhysicalActivityScreen>
               Text(
                 '${(value * progress).round()}',
                 style: TextStyle(
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primaryDark),
@@ -616,13 +588,13 @@ class _PhysicalActivityScreenState extends State<PhysicalActivityScreen>
       const SizedBox(height: 6),
       Text(label,
           style: const TextStyle(
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: AppColors.textSecondary)),
       Text('$value / $goal ${unit.isNotEmpty ? unit : ''}',
           style: const TextStyle(
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontSize: 10,
               color: AppColors.textHint)),
     ]);
@@ -633,7 +605,7 @@ class _PhysicalActivityScreenState extends State<PhysicalActivityScreen>
     return Row(children: [
       Text(title,
           style: const TextStyle(
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: AppColors.primaryDark)),
@@ -646,7 +618,7 @@ class _PhysicalActivityScreenState extends State<PhysicalActivityScreen>
         ),
         child: Text('$count',
             style: const TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primary)),
@@ -672,14 +644,14 @@ class _PhysicalActivityScreenState extends State<PhysicalActivityScreen>
         const SizedBox(height: 14),
         const Text('Chưa có hoạt động nào',
             style: TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: AppColors.primaryDark)),
         const SizedBox(height: 4),
         const Text('Nhấn nút bên dưới để thêm hoạt động',
             style: TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 12,
                 color: AppColors.textSecondary)),
       ]),
@@ -747,7 +719,7 @@ class _PhysicalActivityScreenState extends State<PhysicalActivityScreen>
                         Expanded(
                           child: Text(a.name,
                               style: const TextStyle(
-                                  fontFamily: 'Lexend',
+                                  fontFamily: 'BeVietnamPro',
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.primaryDark)),
@@ -778,7 +750,7 @@ class _PhysicalActivityScreenState extends State<PhysicalActivityScreen>
                       const SizedBox(height: 6),
                       Text(a.member,
                           style: const TextStyle(
-                              fontFamily: 'Lexend',
+                              fontFamily: 'BeVietnamPro',
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
                               color: AppColors.primary)),
@@ -803,7 +775,7 @@ class _PhysicalActivityScreenState extends State<PhysicalActivityScreen>
         const SizedBox(width: 3),
         Text(text,
             style: TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 10,
                 fontWeight: FontWeight.w500,
                 color: color)),
@@ -957,7 +929,7 @@ class _ActivityFormSheetState extends State<_ActivityFormSheet> {
             Text(
               widget.isEditing ? 'Sửa hoạt động' : 'Thêm hoạt động',
               style: const TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primaryDark),
@@ -1006,7 +978,7 @@ class _ActivityFormSheetState extends State<_ActivityFormSheet> {
                             const SizedBox(width: 6),
                             Text(widget.typeLabel(t),
                                 style: TextStyle(
-                                    fontFamily: 'Lexend',
+                                    fontFamily: 'BeVietnamPro',
                                     fontSize: 12,
                                     fontWeight:
                                         sel ? FontWeight.w600 : FontWeight.w400,
@@ -1047,12 +1019,12 @@ class _ActivityFormSheetState extends State<_ActivityFormSheet> {
                     children: [
                       Text('10 phút',
                           style: TextStyle(
-                              fontFamily: 'Lexend',
+                              fontFamily: 'BeVietnamPro',
                               fontSize: 10,
                               color: AppColors.textHint)),
                       Text('120 phút',
                           style: TextStyle(
-                              fontFamily: 'Lexend',
+                              fontFamily: 'BeVietnamPro',
                               fontSize: 10,
                               color: AppColors.textHint)),
                     ],
@@ -1124,7 +1096,7 @@ class _ActivityFormSheetState extends State<_ActivityFormSheet> {
                           child: Text(
                             widget.dayLabels[i],
                             style: TextStyle(
-                              fontFamily: 'Lexend',
+                              fontFamily: 'BeVietnamPro',
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: sel ? Colors.white : AppColors.textSecondary,
@@ -1152,7 +1124,7 @@ class _ActivityFormSheetState extends State<_ActivityFormSheet> {
                         icon: const Icon(Icons.keyboard_arrow_down_rounded,
                             color: AppColors.primary),
                         style: const TextStyle(
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontSize: 14,
                             color: AppColors.textBody),
                         items: widget.members
@@ -1194,7 +1166,7 @@ class _ActivityFormSheetState extends State<_ActivityFormSheet> {
         padding: const EdgeInsets.only(bottom: 6),
         child: Text(text,
             style: const TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.primaryDark)),
@@ -1204,11 +1176,11 @@ class _ActivityFormSheetState extends State<_ActivityFormSheet> {
     return TextField(
       controller: ctrl,
       style: const TextStyle(
-          fontFamily: 'Lexend', fontSize: 14, color: AppColors.textBody),
+          fontFamily: 'BeVietnamPro', fontSize: 14, color: AppColors.textBody),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(
-            fontFamily: 'Lexend', fontSize: 14, color: AppColors.textHint),
+            fontFamily: 'BeVietnamPro', fontSize: 14, color: AppColors.textHint),
         filled: true,
         fillColor: AppColors.inputBackground,
         contentPadding:
@@ -1250,7 +1222,7 @@ class _ActivityFormSheetState extends State<_ActivityFormSheet> {
           Expanded(
             child: Text(text,
                 style: TextStyle(
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontSize: 14,
                     color: text.startsWith('Chọn')
                         ? AppColors.textHint

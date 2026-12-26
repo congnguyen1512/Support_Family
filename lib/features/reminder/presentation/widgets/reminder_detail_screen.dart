@@ -1,5 +1,6 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/constants/app_routes.dart';
+import 'package:family_guard/features/reminder/presentation/widgets/voice_play_button.dart';
 import 'package:family_guard/core/widgets/app_dialog.dart';
 import 'package:family_guard/core/utils/responsive/responsive.dart';
 import 'package:family_guard/core/theme/theme.dart';
@@ -18,13 +19,11 @@ class ReminderDetailScreen extends StatefulWidget {
   State<ReminderDetailScreen> createState() => _ReminderDetailScreenState();
 }
 
-class _ReminderDetailScreenState extends State<ReminderDetailScreen>
-    with TickerProviderStateMixin {
+class _ReminderDetailScreenState extends State<ReminderDetailScreen> {
   // === STATE ===
   bool _isActive = true;
   bool _isEditing = false;
-  bool _isPlaying = false;
-  bool _isRecording = false;
+  String? _voicePath;
   bool _hasUnsavedChanges = false;
 
   late final TextEditingController _titleController;
@@ -40,10 +39,6 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
   String _savedFrequency = 'Mỗi ngày';
   late List<String> _savedRecipientNames;
 
-  // Animations
-  late AnimationController _waveAnimController;
-  late AnimationController _recordPulseController;
-
   final List<_Recipient> _recipients = [
     const _Recipient(name: 'Bà Lan', imageUrl: 'https://i.pravatar.cc/150?img=47'),
   ];
@@ -57,6 +52,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
 
   final ReminderRemoteDataSource _dataSource = ReminderRemoteDataSourceImpl();
   int _reminderId = 0;
+  ReminderModel? _reminder;
   bool _didInitReminder = false;
 
   @override
@@ -67,6 +63,8 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
       final arg = ModalRoute.of(context)?.settings.arguments;
       if (arg is ReminderModel) {
         _reminderId = arg.id;
+        _reminder = arg;
+        _voicePath = arg.voiceUrl;
         _savedTitle = arg.title;
         _savedSubtitle = arg.subtitle ?? '';
         _titleController.text = arg.title;
@@ -113,24 +111,12 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
 
     _titleController.addListener(_checkUnsavedChanges);
     _subtitleController.addListener(_checkUnsavedChanges);
-
-    _waveAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 600),
-    )..repeat(reverse: true);
-
-    _recordPulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    );
   }
 
   @override
   void dispose() {
     _titleController.dispose();
     _subtitleController.dispose();
-    _waveAnimController.dispose();
-    _recordPulseController.dispose();
     super.dispose();
   }
 
@@ -139,6 +125,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
         _subtitleController.text != _savedSubtitle ||
         _selectedTime != _savedTime ||
         _selectedFrequency != _savedFrequency ||
+        _voicePath != _reminder?.voiceUrl ||
         !_recipientListEquals();
     if (changed != _hasUnsavedChanges) {
       setState(() => _hasUnsavedChanges = changed);
@@ -259,7 +246,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                         style: TextStyle(
                           color: const Color(0xFF00ACB2),
                           fontSize: ResponsiveHelper.sp(context, 18),
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontWeight: FontWeight.w700,
                           height: 1.40,
                         ),
@@ -278,7 +265,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                         style: TextStyle(
                           color: const Color(0xFF64748B),
                           fontSize: ResponsiveHelper.sp(context, 13),
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontWeight: FontWeight.w400,
                           height: 1.46,
                         ),
@@ -303,7 +290,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
       style: TextStyle(
         color: color,
         fontSize: ResponsiveHelper.sp(context, fontSize),
-        fontFamily: 'Lexend',
+        fontFamily: 'BeVietnamPro',
         fontWeight: fontWeight,
       ),
       decoration: InputDecoration(
@@ -323,7 +310,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
         hintStyle: TextStyle(
           color: const Color(0xFFCBD5E1),
           fontSize: ResponsiveHelper.sp(context, fontSize),
-          fontFamily: 'Lexend',
+          fontFamily: 'BeVietnamPro',
           fontWeight: fontWeight,
         ),
       ),
@@ -358,7 +345,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                     style: TextStyle(
                       color: const Color(0xFF1E293B),
                       fontSize: ResponsiveHelper.sp(context, 22),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w700,
                       height: 1.27,
                     ),
@@ -422,7 +409,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                         ? const Color(0xFF00ACB2)
                         : const Color(0xFF94A3B8),
                     fontSize: ResponsiveHelper.sp(context, 13),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   ),
                 ),
@@ -436,183 +423,38 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
 
   // ═══════════════════════ VOICE CARD ═══════════════════════
   Widget _buildVoiceCard() {
+    final hasVoice = (_voicePath ?? '').isNotEmpty;
     return _CardWrapper(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSectionLabel('GHI \u00C2M GI\u1ECCNG N\u00D3I'),
+          _buildSectionLabel('GHI ÂM GIỌNG NÓI'),
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0x1900ACB2)),
+          if (_voicePath != _reminder?.voiceUrl)
+            const Text('Đã ghi âm mới. Bấm lưu để áp dụng.')
+          else if (hasVoice && _reminderId > 0)
+            VoicePlayButton(reminderId: _reminderId)
+          else
+            const Text('Chưa có ghi âm.'),
+          if (_isEditing)
+            TextButton.icon(
+              onPressed: _recordVoice,
+              icon: const Icon(Icons.mic_rounded, size: 18),
+              label: Text(hasVoice ? 'Ghi âm lại' : 'Ghi âm mới'),
             ),
-            child: Row(
-              children: [
-                GestureDetector(
-                  onTap: () => setState(() => _isPlaying = !_isPlaying),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF00ACB2),
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x4C00ACB2),
-                          blurRadius: 10,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      color: Colors.white,
-                      size: 26,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: _buildAnimatedWaveform()),
-                const SizedBox(width: 10),
-                Text(
-                  '0:12',
-                  style: TextStyle(
-                    color: const Color(0xFF00ACB2),
-                    fontSize: ResponsiveHelper.sp(context, 12),
-                    fontFamily: 'Lexend',
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (_isEditing) ...[
-            const SizedBox(height: 10),
-            _buildRecordButton(),
-          ],
         ],
       ),
     );
   }
 
-  Widget _buildAnimatedWaveform() {
-    const barCount = 20;
-    final rng = Random(42);
-    final baseHeights =
-        List.generate(barCount, (_) => 6.0 + rng.nextDouble() * 26);
-
-    return AnimatedBuilder(
-      animation: _waveAnimController,
-      builder: (context, child) {
-        final animating = _isPlaying || _isRecording;
-        return SizedBox(
-          height: 32,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: List.generate(barCount, (i) {
-              double h = baseHeights[i];
-              if (animating) {
-                h = h *
-                    (0.4 +
-                        0.6 *
-                            sin((_waveAnimController.value * pi * 2) + i * 0.5)
-                                .abs());
-              }
-              return Expanded(
-                child: Center(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 120),
-                    width: 3,
-                    height: h.clamp(4.0, 32.0),
-                    margin: const EdgeInsets.symmetric(horizontal: 0.5),
-                    decoration: BoxDecoration(
-                      color: _isRecording
-                          ? const Color(0xFFEF4444)
-                          : const Color(0xFF00ACB2),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildRecordButton() {
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _isRecording = !_isRecording;
-          if (_isRecording) {
-            _recordPulseController.repeat(reverse: true);
-            _waveAnimController.repeat(reverse: true);
-          } else {
-            _recordPulseController.stop();
-          }
-        });
-      },
-      child: AnimatedBuilder(
-        animation: _recordPulseController,
-        builder: (context, child) {
-          return Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              color: _isRecording
-                  ? Color.lerp(const Color(0xFFFEE2E2), const Color(0xFFFECACA),
-                      _recordPulseController.value)
-                  : Colors.transparent,
-              border: Border.all(
-                color: _isRecording
-                    ? const Color(0xFFEF4444)
-                    : const Color(0x4D00ACB2),
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
-                  size: 18,
-                  color:
-                      _isRecording ? const Color(0xFFEF4444) : AppColors.primary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  _isRecording ? 'Dừng ghi âm' : 'Ghi âm mới',
-                  style: TextStyle(
-                    color: _isRecording
-                        ? const Color(0xFFEF4444)
-                        : AppColors.primary,
-                    fontSize: ResponsiveHelper.sp(context, 13),
-                    fontFamily: 'Lexend',
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (_isRecording) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFEF4444),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
-      ),
-    );
+  Future<void> _recordVoice() async {
+    final path = await Navigator.pushNamed(context, AppRoutes.voiceRecording);
+    if (path is String && mounted) {
+      setState(() {
+        _voicePath = path;
+        _hasUnsavedChanges = true;
+      });
+    }
   }
 
   // ═══════════════════════ RECIPIENT CARD ═══════════════════════
@@ -675,7 +517,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
             style: TextStyle(
               color: const Color(0xFF1E293B),
               fontSize: ResponsiveHelper.sp(context, 14),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w400,
             ),
           ),
@@ -722,7 +564,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                   style: TextStyle(
                     color: const Color(0xFF1E293B),
                     fontSize: ResponsiveHelper.sp(context, 15),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w500,
                     height: 1.47,
                   ),
@@ -734,7 +576,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                         ? const Color(0xFF00ACB2)
                         : const Color(0xFF94A3B8),
                     fontSize: ResponsiveHelper.sp(context, 12),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -848,7 +690,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: ResponsiveHelper.sp(context, 10),
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -871,7 +713,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
       style: TextStyle(
         color: const Color(0xFF94A3B8),
         fontSize: ResponsiveHelper.sp(context, 11),
-        fontFamily: 'Lexend',
+        fontFamily: 'BeVietnamPro',
         fontWeight: FontWeight.w600,
         letterSpacing: 0.8,
       ),
@@ -912,8 +754,6 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
   Future<void> _commitSave({bool popAfterSave = false}) async {
     setState(() {
       _isEditing = false;
-      _isRecording = false;
-      _isPlaying = false;
       _savedTitle = _titleController.text;
       _savedSubtitle = _subtitleController.text;
       _savedTime = _selectedTime;
@@ -921,7 +761,6 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
       _savedRecipientNames = _recipients.map((r) => r.name).toList();
       _hasUnsavedChanges = false;
     });
-    _recordPulseController.stop();
 
     if (_reminderId > 0) {
       try {
@@ -933,15 +772,24 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
           scheduleType = 'weekly';
         } else if (_selectedFrequency.contains('chỉnh') || _selectedFrequency.contains('Tùy chỉnh')) {
           scheduleType = 'custom';
+        } else if (_reminder?.scheduleType == 'once') {
+          // Màn này không có lựa chọn "một lần", giữ nguyên lịch cũ.
+          scheduleType = 'once';
         }
+        final needsWeekdays =
+            scheduleType != 'daily' &&
+            scheduleType != 'once' &&
+            (_reminder?.weekdays.isEmpty ?? true);
 
-        await _dataSource.updateReminder(
+        _reminder = await _dataSource.updateReminder(
           _reminderId,
           title: _savedTitle,
           subtitle: _savedSubtitle,
           reminderTime: timeStr,
           scheduleType: scheduleType,
+          weekdays: needsWeekdays ? [DateTime.now().weekday] : null,
           isActive: _isActive,
+          voiceUrl: _voicePath != _reminder?.voiceUrl ? _voicePath : null,
         );
       } catch (e) {
         if (!mounted) return;
@@ -1089,7 +937,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                   style: TextStyle(
                     color: const Color(0xFF1E293B),
                     fontSize: ResponsiveHelper.sp(context, 18),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1126,7 +974,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                             style: TextStyle(
                               color: const Color(0xFF1E293B),
                               fontSize: ResponsiveHelper.sp(context, 15),
-                              fontFamily: 'Lexend',
+                              fontFamily: 'BeVietnamPro',
                               fontWeight: FontWeight.w400,
                             ),
                           ),
@@ -1209,7 +1057,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                                 style: TextStyle(
                                   color: Color(0xFF1E293B),
                                   fontSize: 13,
-                                  fontFamily: 'Lexend',
+                                  fontFamily: 'BeVietnamPro',
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -1218,7 +1066,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                                 style: TextStyle(
                                   color: const Color(0xFF94A3B8),
                                   fontSize: ResponsiveHelper.sp(context, 11),
-                                  fontFamily: 'Lexend',
+                                  fontFamily: 'BeVietnamPro',
                                 ),
                               ),
                             ],
@@ -1247,7 +1095,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                             style: const TextStyle(
                               color: Color(0xFF1E293B),
                               fontSize: 15,
-                              fontFamily: 'Lexend',
+                              fontFamily: 'BeVietnamPro',
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -1257,7 +1105,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                             style: const TextStyle(
                               color: Color(0xFF64748B),
                               fontSize: 13,
-                              fontFamily: 'Lexend',
+                              fontFamily: 'BeVietnamPro',
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -1266,7 +1114,7 @@ class _ReminderDetailScreenState extends State<ReminderDetailScreen>
                             style: const TextStyle(
                               color: Color(0xFF94A3B8),
                               fontSize: 12,
-                              fontFamily: 'Lexend',
+                              fontFamily: 'BeVietnamPro',
                             ),
                           ),
                         ],

@@ -36,15 +36,26 @@ class _LoginScreenState extends State<LoginScreen> {
     await AppDependencies.instance.locationTrackingService.start();
     await PushNotificationService.instance.syncCurrentTokenToServer();
 
-    if (session.homeType == 'elderly') {
-      FallDetectionService.instance.startMonitoring();
-    } else {
-      await FallDetectionService.instance.stopMonitoring();
-    }
+    await FallDetectionService.instance.applyPreference();
 
     if (!mounted) return;
 
     Navigator.pushNamedAndRemoveUntil(context, session.homeRoute, (_) => false);
+  }
+
+  /// Đăng nhập Google/Apple cần cấu hình tài khoản nhà phát triển trước.
+  void _showSocialLoginInfo(String provider) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            'Đăng nhập bằng $provider chưa được bật. '
+            'Vui lòng dùng email và mật khẩu.',
+          ),
+        ),
+      );
   }
 
   void _goToSignup() {
@@ -107,8 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             _InputField(
                               controller: _cubit.emailController,
                               obscureText: false,
-                              borderColor: borderColor,
-                              backgroundColor: bgColor,
+                              backgroundColor: Colors.white,
                               keyboardType: TextInputType.emailAddress,
                               validator: _cubit.validateEmail,
                             ),
@@ -118,8 +128,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             _InputField(
                               controller: _cubit.passwordController,
                               obscureText: state.obscurePassword,
-                              borderColor: borderColor,
-                              backgroundColor: bgColor,
+                              backgroundColor: Colors.white,
                               validator: _cubit.validatePassword,
                               suffix: IconButton(
                                 onPressed: _cubit.togglePasswordVisibility,
@@ -148,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                                 child: Text(
                                   'Quên mật khẩu?',
-                                  style: GoogleFonts.publicSans(
+                                  style: GoogleFonts.beVietnamPro(
                                     color: actionColor,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
@@ -180,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     Expanded(
                                       child: Text(
                                         state.errorMessage!,
-                                        style: GoogleFonts.publicSans(
+                                        style: GoogleFonts.beVietnamPro(
                                           color: const Color(0xFF9F1239),
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
@@ -224,7 +233,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               )
                             : Text(
                                 'Đăng nhập',
-                                style: GoogleFonts.publicSans(
+                                style: GoogleFonts.beVietnamPro(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                   height: 24 / 16,
@@ -243,7 +252,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Text(
                             'Tiếp tục với',
-                            style: GoogleFonts.publicSans(
+                            style: GoogleFonts.beVietnamPro(
                               color: const Color(0xFF94A3B8),
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
@@ -261,7 +270,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () {},
+                            onPressed: () => _showSocialLoginInfo('Google'),
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(color: lineColor),
                               minimumSize: const Size.fromHeight(48),
@@ -271,7 +280,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             icon: Text(
                               'G',
-                              style: GoogleFonts.publicSans(
+                              style: GoogleFonts.beVietnamPro(
                                 color: const Color(0xFFEA4335),
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
@@ -279,7 +288,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             label: Text(
                               'Google',
-                              style: GoogleFonts.publicSans(
+                              style: GoogleFonts.beVietnamPro(
                                 color: borderColor,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
@@ -291,7 +300,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(width: 16),
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () {},
+                            onPressed: () => _showSocialLoginInfo('Apple'),
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(color: lineColor),
                               minimumSize: const Size.fromHeight(48),
@@ -306,7 +315,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             label: Text(
                               'Apple',
-                              style: GoogleFonts.publicSans(
+                              style: GoogleFonts.beVietnamPro(
                                 color: borderColor,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
@@ -323,7 +332,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         Text(
                           'Bạn chưa có tài khoản? ',
-                          style: GoogleFonts.publicSans(
+                          style: GoogleFonts.beVietnamPro(
                             color: textMuted,
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
@@ -339,7 +348,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           child: Text(
                             'Đăng ký',
-                            style: GoogleFonts.publicSans(
+                            style: GoogleFonts.beVietnamPro(
                               color: actionColor,
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -372,7 +381,7 @@ class _Label extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: Text(
         text,
-        style: GoogleFonts.publicSans(
+        style: GoogleFonts.beVietnamPro(
           color: const Color(0xFF0F172A),
           fontSize: 16,
           fontWeight: FontWeight.w500,
@@ -387,7 +396,6 @@ class _InputField extends StatelessWidget {
   const _InputField({
     required this.controller,
     required this.obscureText,
-    required this.borderColor,
     required this.backgroundColor,
     this.keyboardType,
     this.suffix,
@@ -396,7 +404,6 @@ class _InputField extends StatelessWidget {
 
   final TextEditingController controller;
   final bool obscureText;
-  final Color borderColor;
   final Color backgroundColor;
   final TextInputType? keyboardType;
   final Widget? suffix;
@@ -409,7 +416,7 @@ class _InputField extends StatelessWidget {
       obscureText: obscureText,
       keyboardType: keyboardType,
       validator: validator,
-      style: GoogleFonts.publicSans(
+      style: GoogleFonts.beVietnamPro(
         color: Colors.black,
         fontSize: 16,
         fontWeight: FontWeight.w500,
@@ -420,18 +427,6 @@ class _InputField extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: borderColor),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: borderColor),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: borderColor),
         ),
         suffixIcon: suffix,
       ),

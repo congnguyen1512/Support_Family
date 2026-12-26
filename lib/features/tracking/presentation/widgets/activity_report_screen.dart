@@ -3,7 +3,7 @@ import 'package:family_guard/core/utils/responsive/responsive.dart';
 import 'dart:math' as math;
 import 'package:family_guard/core/theme/theme.dart';
 import 'package:family_guard/core/routes/app_routes.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 
 import 'package:family_guard/features/tracking/data/datasources/health_tracking_remote_data_source.dart';
 import 'package:family_guard/features/tracking/data/models/health_report_model.dart';
@@ -13,11 +13,7 @@ class ActivityReportArgs {
   final String? memberName;
   final String? avatarUrl;
 
-  const ActivityReportArgs({
-    this.memberId,
-    this.memberName,
-    this.avatarUrl,
-  });
+  const ActivityReportArgs({this.memberId, this.memberName, this.avatarUrl});
 }
 
 class ActivityReportScreen extends StatefulWidget {
@@ -35,6 +31,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
   ActivityReportArgs? _args;
   HealthReportModel? _report;
   bool _isLoading = true;
+  String? _error;
   String selectedPeriod = 'Tháng này';
 
   @override
@@ -69,20 +66,30 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
   }
 
   Future<void> _fetchReport() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    final period = selectedPeriod;
     try {
       final rep = await _dataSource.getReport(
         memberUid: _args?.memberId,
-        period: _periodToKey(selectedPeriod),
+        period: _periodToKey(period),
       );
-      if (mounted) {
+      if (mounted && period == selectedPeriod) {
         setState(() {
           _report = rep;
           _isLoading = false;
         });
       }
-    } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+    } catch (error) {
+      debugPrint('Không tải được báo cáo: $error');
+      if (mounted && period == selectedPeriod) {
+        setState(() {
+          _isLoading = false;
+          _error = 'Không tải được báo cáo.';
+        });
+      }
     }
   }
 
@@ -97,6 +104,19 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_error!),
+                          TextButton(
+                            onPressed: _fetchReport,
+                            child: const Text('Thử lại'),
+                          ),
+                        ],
+                      ),
+                    )
                   : SingleChildScrollView(
                       child: Padding(
                         padding: const EdgeInsets.only(top: 16, bottom: 102),
@@ -124,51 +144,21 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.80),
         border: const Border(
-          bottom: BorderSide(
-            width: 1,
-            color: Color(0x1900ACB2),
-          ),
+          bottom: BorderSide(width: 1, color: Color(0x1900ACB2)),
         ),
       ),
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                AppBackButton(
-                  onPressed: () => Navigator.pop(context),
-                ),
-                Expanded(
-                  child: Text(
-                    'Báo cáo hoạt động',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: const Color(0xFF0F172A),
-                      fontSize: ResponsiveHelper.sp(context, 18),
-                      fontFamily: 'Lexend',
-                      fontWeight: FontWeight.w700,
-                      height: 1.56,
-                    ),
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () {
-                    Navigator.of(context).pushNamed(AppRoutes.historyStatistics);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    child: const Icon(
-                      Icons.filter_list,
-                      color: AppColors.primary,
-                      size: 24,
-                    ),
-                  ),
-                ),
-              ],
+          AppBackHeaderBar(
+            title: 'Báo cáo hoạt động',
+            trailing: AppHeaderAction(
+              icon: Icons.filter_list,
+              tooltip: 'Lịch sử & Thống kê',
+              onTap: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.historyStatistics),
             ),
           ),
+          const SizedBox(height: 12),
           Padding(
             padding: EdgeInsets.only(
               left: ResponsiveHelper.horizontalPadding(context),
@@ -215,7 +205,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
           style: TextStyle(
             color: isSelected ? Colors.white : AppColors.primary,
             fontSize: ResponsiveHelper.sp(context, 14),
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
             fontWeight: FontWeight.w500,
             height: 1.43,
           ),
@@ -227,7 +217,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
   Widget _buildCompletionRateCard() {
     final memberDisplayName =
         _report?.memberName ?? (_args?.memberName ?? 'Thành viên');
-    final count = _report?.totalReminders ?? 120;
+    final count = _report?.totalReminders ?? 0;
 
     return Container(
       width: double.infinity,
@@ -236,10 +226,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
       decoration: ShapeDecoration(
         color: Colors.white,
         shape: RoundedRectangleBorder(
-          side: const BorderSide(
-            width: 1,
-            color: Color(0x0C00ACB2),
-          ),
+          side: const BorderSide(width: 1, color: Color(0x0C00ACB2)),
           borderRadius: BorderRadius.circular(24),
         ),
         shadows: const [
@@ -255,10 +242,11 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
         children: [
           Text(
             'Tỷ lệ hoàn thành của $memberDisplayName',
+            textAlign: TextAlign.center,
             style: TextStyle(
               color: const Color(0xFF1E293B),
               fontSize: ResponsiveHelper.sp(context, 20),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w700,
               height: 1.40,
             ),
@@ -269,7 +257,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
             style: TextStyle(
               color: const Color(0xFF64748B),
               fontSize: ResponsiveHelper.sp(context, 14),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w400,
               height: 1.43,
             ),
@@ -281,9 +269,13 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
     );
   }
 
+  /// Chưa có lần nhắc nào thì không có tỷ lệ, khác với 0%.
+  String _rateText(int? rate) =>
+      (_report?.totalReminders ?? 0) == 0 ? '--' : '${rate ?? 0}%';
+
   Widget _buildProgressCircle() {
-    final comp = (_report?.completionRate ?? 95).toDouble();
-    final late = (_report?.lateRate ?? 3).toDouble();
+    final comp = (_report?.onTimeRate ?? 0).toDouble();
+    final late = (_report?.lateRate ?? 0).toDouble();
 
     return SizedBox(
       width: 180,
@@ -302,11 +294,11 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  '${_report?.completionRate ?? 95}%',
+                  _rateText(_report?.completionRate),
                   style: TextStyle(
                     color: AppColors.primary,
                     fontSize: ResponsiveHelper.sp(context, 30),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w700,
                     height: 1.20,
                   ),
@@ -316,7 +308,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
                   style: TextStyle(
                     color: Color(0xFF94A3B8),
                     fontSize: 10,
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w400,
                     height: 1.50,
                     letterSpacing: 0.50,
@@ -338,10 +330,9 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
           Expanded(
             child: _buildStatCard(
               'Đúng giờ',
-              '${_report?.onTimeRate ?? 95}%',
-              _report?.onTimeChange ?? '1%',
+              _rateText(_report?.onTimeRate),
+              _report?.onTimeChange,
               AppColors.primary,
-              const Color(0xFF10B981),
               true,
             ),
           ),
@@ -349,10 +340,9 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
           Expanded(
             child: _buildStatCard(
               'Trễ',
-              '${_report?.lateRate ?? 3}%',
-              _report?.lateChange ?? '0.5%',
+              _rateText(_report?.lateRate),
+              _report?.lateChange,
               const Color(0xFFF59E0B),
-              const Color(0xFFEF4444),
               false,
             ),
           ),
@@ -360,11 +350,10 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
           Expanded(
             child: _buildStatCard(
               'Bỏ lỡ',
-              '${_report?.missedRate ?? 2}%',
-              _report?.missedChange ?? '0.5%',
+              _rateText(_report?.missedRate),
+              _report?.missedChange,
               const Color(0xFFEF4444),
-              const Color(0xFF10B981),
-              true,
+              false,
             ),
           ),
         ],
@@ -375,20 +364,19 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
   Widget _buildStatCard(
     String label,
     String value,
-    String change,
+    int? change,
     Color labelColor,
-    Color changeColor,
-    bool isPositive,
+    bool higherIsBetter,
   ) {
+    final changeColor = (change ?? 0) > 0 == higherIsBetter
+        ? const Color(0xFF10B981)
+        : const Color(0xFFEF4444);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: ShapeDecoration(
         color: Colors.white,
         shape: RoundedRectangleBorder(
-          side: const BorderSide(
-            width: 1,
-            color: Color(0x0C00ACB2),
-          ),
+          side: const BorderSide(width: 1, color: Color(0x0C00ACB2)),
           borderRadius: BorderRadius.circular(24),
         ),
         shadows: const [
@@ -407,7 +395,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
             style: TextStyle(
               color: labelColor,
               fontSize: ResponsiveHelper.sp(context, 12),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w400,
               height: 1.33,
             ),
@@ -418,32 +406,42 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
             style: TextStyle(
               color: const Color(0xFF1E293B),
               fontSize: ResponsiveHelper.sp(context, 20),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w700,
               height: 1.40,
             ),
           ),
           const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                isPositive ? Icons.arrow_upward : Icons.arrow_downward,
-                color: changeColor,
-                size: 12,
+          if (change == null || change == 0)
+            Text(
+              change == null ? 'Chưa có kỳ trước' : 'Không đổi',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: const Color(0xFF94A3B8),
+                fontSize: ResponsiveHelper.sp(context, 10),
               ),
-              Text(
-                change,
-                style: TextStyle(
+            )
+          else
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  change > 0 ? Icons.arrow_upward : Icons.arrow_downward,
                   color: changeColor,
-                  fontSize: ResponsiveHelper.sp(context, 10),
-                  fontFamily: 'Lexend',
-                  fontWeight: FontWeight.w400,
-                  height: 1.50,
+                  size: 12,
                 ),
-              ),
-            ],
-          ),
+                Text(
+                  '${change.abs()}%',
+                  style: TextStyle(
+                    color: changeColor,
+                    fontSize: ResponsiveHelper.sp(context, 10),
+                    fontFamily: 'BeVietnamPro',
+                    fontWeight: FontWeight.w400,
+                    height: 1.50,
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
     );
@@ -452,12 +450,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
   Widget _buildRecentReminders() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.only(
-        top: 8,
-        left: 22,
-        right: 22,
-        bottom: 16,
-      ),
+      padding: const EdgeInsets.only(top: 8, left: 22, right: 22, bottom: 16),
       child: Column(
         children: [
           Padding(
@@ -470,14 +463,16 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
                   style: TextStyle(
                     color: const Color(0xFF0F172A),
                     fontSize: ResponsiveHelper.sp(context, 16),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w700,
                     height: 1.50,
                   ),
                 ),
                 TextButton(
                   onPressed: () {
-                    Navigator.of(context).pushNamed(AppRoutes.historyStatistics);
+                    Navigator.of(
+                      context,
+                    ).pushNamed(AppRoutes.historyStatistics);
                   },
                   child: Text(
                     'Xem tất cả',
@@ -485,7 +480,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
                     style: TextStyle(
                       color: AppColors.primary,
                       fontSize: ResponsiveHelper.sp(context, 14),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w500,
                       height: 1.43,
                     ),
@@ -517,43 +512,11 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
                 ),
               );
             })
-          else ...[
-            _buildReminderItem(
-              'Uống thuốc huyết áp',
-              'Hôm nay • 08:00 AM',
-              'HOÀN THÀNH',
-              '08:02 AM',
-              Icons.medication,
-              const Color(0x1900ACB2),
-              AppColors.primary,
-              const Color(0x1910B981),
-              const Color(0xFF10B981),
+          else
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Text('Chưa có lần nhắc nào trong thời gian này.'),
             ),
-            const SizedBox(height: 12),
-            _buildReminderItem(
-              'Đo đường huyết',
-              'Hôm nay • 10:00 AM',
-              'BỎ LỠ',
-              'Không thực hiện',
-              Icons.bloodtype,
-              const Color(0x19EF4444),
-              const Color(0xFFEF4444),
-              const Color(0x19EF4444),
-              const Color(0xFFEF4444),
-            ),
-            const SizedBox(height: 12),
-            _buildReminderItem(
-              'Đi bộ nhẹ nhàng',
-              'Hôm qua • 05:00 PM',
-              'HOÀN THÀNH TRỄ',
-              '05:45 PM',
-              Icons.directions_walk,
-              const Color(0x19F59E0B),
-              const Color(0xFFF59E0B),
-              const Color(0x19F59E0B),
-              const Color(0xFFF59E0B),
-            ),
-          ],
         ],
       ),
     );
@@ -638,10 +601,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
       decoration: ShapeDecoration(
         color: Colors.white,
         shape: RoundedRectangleBorder(
-          side: const BorderSide(
-            width: 1,
-            color: Color(0x0C00ACB2),
-          ),
+          side: const BorderSide(width: 1, color: Color(0x0C00ACB2)),
           borderRadius: BorderRadius.circular(24),
         ),
         shadows: const [
@@ -664,11 +624,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
                 borderRadius: BorderRadius.circular(9999),
               ),
             ),
-            child: Icon(
-              icon,
-              color: iconColor,
-              size: 24,
-            ),
+            child: Icon(icon, color: iconColor, size: 24),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -680,7 +636,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
                   style: TextStyle(
                     color: Color(0xFF1E293B),
                     fontSize: ResponsiveHelper.sp(context, 14),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w700,
                     height: 1.43,
                   ),
@@ -690,7 +646,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
                   style: TextStyle(
                     color: Color(0xFF64748B),
                     fontSize: ResponsiveHelper.sp(context, 12),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w400,
                     height: 1.33,
                   ),
@@ -714,7 +670,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
                   style: TextStyle(
                     color: statusTextColor,
                     fontSize: ResponsiveHelper.sp(context, 10),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w700,
                     height: 1.50,
                   ),
@@ -726,7 +682,7 @@ class _ActivityReportScreenState extends State<ActivityReportScreen> {
                 style: TextStyle(
                   color: Color(0xFF94A3B8),
                   fontSize: ResponsiveHelper.sp(context, 10),
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: FontWeight.w400,
                   height: 1.50,
                 ),
@@ -795,7 +751,7 @@ class CircularProgressPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CircularProgressPainter oldDelegate) =>
+      oldDelegate.completionPercentage != completionPercentage ||
+      oldDelegate.latePercentage != latePercentage;
 }
-
-

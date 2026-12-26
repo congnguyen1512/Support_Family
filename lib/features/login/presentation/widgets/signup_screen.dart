@@ -15,7 +15,7 @@ class SignupScreen extends StatelessWidget {
           child: Text(
             'Màn hình đăng ký đang được phát triển.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.publicSans(
+            style: GoogleFonts.beVietnamPro(
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),

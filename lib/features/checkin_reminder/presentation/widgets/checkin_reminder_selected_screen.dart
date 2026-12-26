@@ -12,19 +12,23 @@ class CheckinReminderSelectedScreen extends StatelessWidget {
       body: SafeArea(
         child: Stack(
           children: [
-            const _TopDecoration(),
             Positioned.fill(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                child: Column(
-                  children: [
-                    const _Header(),
-                    const SizedBox(height: 16),
-                    const _SelectedMembersRow(),
-                    const SizedBox(height: 12),
-                    const _SetupCard(),
-                  ],
-                ),
+              child: Column(
+                children: [
+                  const AppBackHeaderBar(title: 'Lời nhắc hỏi thăm'),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(12, 16, 12, 24),
+                      child: Column(
+                        children: [
+                          const _SelectedMembersRow(),
+                          const SizedBox(height: 12),
+                          const _SetupCard(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -34,55 +38,6 @@ class CheckinReminderSelectedScreen extends StatelessWidget {
   }
 }
 
-class _TopDecoration extends StatelessWidget {
-  const _TopDecoration();
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Stack(
-        children: [
-          Positioned(
-            left: -131.08,
-            top: -98,
-            child: Container(
-              width: 235.08,
-              height: 211.52,
-              decoration: BoxDecoration(
-                color: const Color(0x6604D1D4),
-                borderRadius: BorderRadius.circular(62),
-              ),
-            ),
-          ),
-          Positioned(
-            left: -156,
-            top: -80.52,
-            child: Container(
-              width: 235.08,
-              height: 211.52,
-              decoration: BoxDecoration(
-                color: const Color(0xFF00ACB1),
-                borderRadius: BorderRadius.circular(62),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header();
-  @override
-  Widget build(BuildContext context) {
-    return AppBackHeaderBar(
-      title: 'Lời nhắc hỏi thăm',
-      onBack: () => Navigator.maybePop(context),
-      titleFontSize: 20,
-    );
-  }
-}
 class _SelectedMembersRow extends StatelessWidget {
   const _SelectedMembersRow();
 
@@ -97,7 +52,7 @@ class _SelectedMembersRow extends StatelessWidget {
           children: [
             Text(
               'Chọn thành viên',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.beVietnamPro(
                 color: const Color(0xFF5D7A7D),
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
@@ -210,7 +165,7 @@ class _AvatarTag extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             label,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF5D7A7D),
               fontSize: 12,
               fontWeight: FontWeight.w500,
@@ -293,7 +248,7 @@ class _TimeSection extends StatelessWidget {
                   children: [
                     Text(
                       '07',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF1A3C40),
                         fontSize: 48,
                         fontWeight: FontWeight.w700,
@@ -305,8 +260,8 @@ class _TimeSection extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: Text(
                         ':',
-                        style: GoogleFonts.inter(
-                          color: const Color(0xFF00ACB1),
+                        style: GoogleFonts.beVietnamPro(
+                          color: const Color(0xFF00ACB2),
                           fontSize: 48,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -1.2,
@@ -316,7 +271,7 @@ class _TimeSection extends StatelessWidget {
                     ),
                     Text(
                       '00',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF1A3C40),
                         fontSize: 48,
                         fontWeight: FontWeight.w700,
@@ -339,8 +294,8 @@ class _TimeSection extends StatelessWidget {
                         ),
                         child: Text(
                           'AM',
-                          style: GoogleFonts.inter(
-                            color: const Color(0xFF00ACB1),
+                          style: GoogleFonts.beVietnamPro(
+                            color: const Color(0xFF00ACB2),
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             height: 16 / 12,
@@ -381,7 +336,7 @@ class _TimeSection extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.edit, size: 14, color: Color(0xFF00ACB1)),
+                    child: const Icon(Icons.edit, size: 14, color: Color(0xFF00ACB2)),
                   ),
                 ),
               ],
@@ -407,7 +362,7 @@ class _RepeatSection extends StatelessWidget {
         children: [
           Text(
             'Lặp lại',
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF5D7A7D),
               fontSize: 14,
               fontWeight: FontWeight.w500,
@@ -432,7 +387,7 @@ class _RepeatSection extends StatelessWidget {
                     child: Text(
                       day,
                       style: GoogleFonts.beVietnamPro(
-                        color: const Color(0xFF00ACB1),
+                        color: const Color(0xFF00ACB2),
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                         height: 20 / 14,
@@ -460,7 +415,7 @@ class _QuestionSection extends StatelessWidget {
         children: [
           Text(
             'Câu hỏi thăm',
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF5D7A7D),
               fontSize: 14,
               fontWeight: FontWeight.w500,
@@ -487,7 +442,7 @@ class _QuestionSection extends StatelessWidget {
               children: [
                 Text(
                   'Hôm nay bạn cảm thấy thế\nnào?',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF5D7A7D),
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
@@ -532,7 +487,7 @@ class _SaveButton extends StatelessWidget {
                   Text('Đã lưu thiết lập nhắc nhở thành công!'),
                 ],
               ),
-              backgroundColor: const Color(0xFF00ACB1),
+              backgroundColor: const Color(0xFF00ACB2),
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
@@ -541,7 +496,7 @@ class _SaveButton extends StatelessWidget {
         },
         style: ElevatedButton.styleFrom(
           elevation: 2,
-          backgroundColor: const Color(0xFF00ACB1),
+          backgroundColor: const Color(0xFF00ACB2),
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

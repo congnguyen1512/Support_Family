@@ -21,7 +21,7 @@ class SeniorHomeFamilyDesign extends StatelessWidget {
       children: [
         Text(
           'Ng\u01B0\u1EDDi th\u00E2n li\u00EAn h\u1EC7 nhanh',
-          style: GoogleFonts.lexend(
+          style: GoogleFonts.beVietnamPro(
             color: SeniorHomePalette.primaryDark,
             fontSize: 20,
             fontWeight: FontWeight.w700,
@@ -57,7 +57,7 @@ class SeniorHomeFamilyDesign extends StatelessWidget {
                     alignment: Alignment.center,
                     child: Text(
                       contact.initial,
-                      style: GoogleFonts.lexend(
+                      style: GoogleFonts.beVietnamPro(
                         color: SeniorHomePalette.primaryDark,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
@@ -71,7 +71,7 @@ class SeniorHomeFamilyDesign extends StatelessWidget {
                       children: [
                         Text(
                           contact.name,
-                          style: GoogleFonts.lexend(
+                          style: GoogleFonts.beVietnamPro(
                             color: SeniorHomePalette.text,
                             fontSize: 17,
                             fontWeight: FontWeight.w700,

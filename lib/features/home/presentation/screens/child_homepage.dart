@@ -1,7 +1,13 @@
+import 'dart:async';
+
+import 'package:family_guard/core/alerts/sos_sender.dart';
+import 'package:family_guard/features/emotion/presentation/widgets/mood_checkin_card.dart';
+import 'package:family_guard/features/tracking/presentation/widgets/reminder_done_button.dart';
 import 'package:family_guard/core/constants/app_routes.dart';
 import 'package:family_guard/core/di/app_dependencies.dart';
 import 'package:family_guard/core/network/api_endpoints.dart';
-import 'package:family_guard/core/services/kid_reminder_notification_scheduler.dart';
+import 'package:family_guard/core/services/battery_service.dart';
+import 'package:family_guard/core/services/reminder_sync_service.dart';
 import 'package:family_guard/core/widgets/app_bottom_menu.dart';
 import 'package:family_guard/features/calling/presentation/screens/call_flow_models.dart';
 import 'package:family_guard/features/checkin_reminder/presentation/screens/checkin_reminder_kid_reminder_screen.dart';
@@ -21,12 +27,12 @@ class _ChildHomePageState extends State<ChildHomePage> {
   late final Future<List<_ChildMission>> _missionsFuture;
   late final Future<_ChildHeroData> _heroFuture;
 
-  static const _bg = Color(0xFFF5FBFF);
+  static const _bg = Color(0xFFF0F8F7);
   static const _surface = Colors.white;
-  static const _blue = Color(0xFF1FA5FF);
-  static const _blueDark = Color(0xFF0E5F9A);
-  static const _cyan = Color(0xFF12C4C0);
-  static const _yellow = Color(0xFFFFC94A);
+  static const _blue = Color(0xFF00ACB2);
+  static const _blueDark = Color(0xFF007A80);
+  static const _cyan = Color(0xFF3B9CF0);
+  static const _yellow = Color(0xFFF5A623);
   static const _pink = Color(0xFFFF7FA5);
   static const _green = Color(0xFF27C383);
   static const _text = Color(0xFF172B4D);
@@ -76,7 +82,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
     super.initState();
     _missionsFuture = _loadMissions();
     _heroFuture = _loadHeroData();
-    _missionsFuture.then(_scheduleReminderNotifications);
+    unawaited(ReminderSyncService.instance.sync());
   }
 
   @override
@@ -90,12 +96,17 @@ class _ChildHomePageState extends State<ChildHomePage> {
             Positioned.fill(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 128),
-                child: Column(
+                // Ink vẽ lên Material gần nhất; đặt Material trong vùng cuộn để nó bị cắt đúng.
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildHero(context),
                     const SizedBox(height: 20),
                     _buildTodayCard(),
+                    const SizedBox(height: 20),
+                    const MoodCheckinCard(),
                     const SizedBox(height: 20),
                     _buildSectionTitle('\u0110i\u1EC1u khi\u1EC3n nhanh'),
                     const SizedBox(height: 12),
@@ -111,6 +122,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                     const SizedBox(height: 12),
                     _buildMissions(context),
                   ],
+                  ),
                 ),
               ),
             ),
@@ -166,7 +178,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFA9E5FF), Color(0xFF5EC8FF)],
+                        colors: [Color(0xFFC9F1F1), Color(0xFF7FDADC)],
                       ),
                       shape: BoxShape.circle,
                       border: Border.all(
@@ -177,7 +189,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                     alignment: Alignment.center,
                     child: Text(
                       data.initial,
-                      style: GoogleFonts.lexend(
+                      style: GoogleFonts.beVietnamPro(
                         color: _blueDark,
                         fontSize: 30,
                         fontWeight: FontWeight.w700,
@@ -191,9 +203,9 @@ class _ChildHomePageState extends State<ChildHomePage> {
                       children: [
                         Text(
                           'Xin ch\u00E0o ${data.shortName}',
-                          style: GoogleFonts.lexend(
+                          style: GoogleFonts.beVietnamPro(
                             color: _blueDark,
-                            fontSize: 24,
+                            fontSize: 20,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -204,15 +216,6 @@ class _ChildHomePageState extends State<ChildHomePage> {
                             color: _muted,
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          locationLabel,
-                          style: GoogleFonts.beVietnamPro(
-                            color: _text,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
@@ -235,7 +238,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFF28B0FF), Color(0xFF0E8DE2)],
+                    colors: [Color(0xFF14BFC5), Color(0xFF00969C)],
                   ),
                 ),
                 child: Column(
@@ -244,7 +247,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                     Row(
                       children: [
                         const Icon(
-                          Icons.school_rounded,
+                          Icons.place_rounded,
                           color: Colors.white,
                           size: 22,
                         ),
@@ -267,14 +270,16 @@ class _ChildHomePageState extends State<ChildHomePage> {
                         Expanded(
                           child: _KidMetric(
                             label: 'Pin',
-                            value: '18%',
+                            value: data.battery == null
+                                ? '--'
+                                : '${data.battery}%',
                             icon: Icons.battery_3_bar_rounded,
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: _KidMetric(
-                            label: 'V\u00F9ng hi\u1EC7n t\u1EA1i',
+                            label: 'V\u1ECB tr\u00ED',
                             value: data.placeLabel,
                             icon: Icons.place_rounded,
                           ),
@@ -283,7 +288,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                         Expanded(
                           child: _KidMetric(
                             label: 'Gia \u0111\u00ECnh',
-                            value: '${data.familyCount} online',
+                            value: '${data.familyCount} ng\u01B0\u1EDDi',
                             icon: Icons.groups_rounded,
                           ),
                         ),
@@ -300,8 +305,9 @@ class _ChildHomePageState extends State<ChildHomePage> {
                       onPressed: () =>
                           Navigator.pushNamed(context, AppRoutes.kidLocation),
                       style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                         elevation: 0,
-                        backgroundColor: const Color(0xFFE6F6FF),
+                        backgroundColor: const Color(0xFFE0F5F5),
                         foregroundColor: _blueDark,
                         minimumSize: const Size.fromHeight(56),
                         shape: RoundedRectangleBorder(
@@ -311,7 +317,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                       icon: const Icon(Icons.map_rounded),
                       label: Text(
                         'Xem b\u1EA3n \u0111\u1ED3',
-                        style: GoogleFonts.lexend(fontWeight: FontWeight.w700),
+                        style: GoogleFonts.beVietnamPro(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -331,7 +337,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                       icon: const Icon(Icons.sos_rounded),
                       label: Text(
                         'SOS',
-                        style: GoogleFonts.lexend(fontWeight: FontWeight.w700),
+                        style: GoogleFonts.beVietnamPro(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -387,7 +393,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                       children: [
                         Text(
                           'H\u00F4m nay b\u1EA1n \u0111ang an to\u00E0n',
-                          style: GoogleFonts.lexend(
+                          style: GoogleFonts.beVietnamPro(
                             color: _text,
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
@@ -470,7 +476,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                   const Spacer(),
                   Text(
                     action.title,
-                    style: GoogleFonts.lexend(
+                    style: GoogleFonts.beVietnamPro(
                       color: _text,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -550,7 +556,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                       alignment: Alignment.center,
                       child: Text(
                         contact.initial,
-                        style: GoogleFonts.lexend(
+                        style: GoogleFonts.beVietnamPro(
                           color: _blueDark,
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
@@ -564,7 +570,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                         children: [
                           Text(
                             contact.name,
-                            style: GoogleFonts.lexend(
+                            style: GoogleFonts.beVietnamPro(
                               color: _text,
                               fontSize: 17,
                               fontWeight: FontWeight.w700,
@@ -675,7 +681,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                           children: [
                             Text(
                               mission.title,
-                              style: GoogleFonts.lexend(
+                              style: GoogleFonts.beVietnamPro(
                                 color: _text,
                                 fontSize: 17,
                                 fontWeight: FontWeight.w700,
@@ -693,6 +699,11 @@ class _ChildHomePageState extends State<ChildHomePage> {
                           ],
                         ),
                       ),
+                      ReminderDoneButton(
+                        source: 'kid_reminder',
+                        reminderId: mission.id,
+                      ),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -704,7 +715,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                         ),
                         child: Text(
                           mission.badge,
-                          style: GoogleFonts.lexend(
+                          style: GoogleFonts.beVietnamPro(
                             color: mission.color,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -722,64 +733,28 @@ class _ChildHomePageState extends State<ChildHomePage> {
     );
   }
 
-  static const _defaultMissions = [
-    _ChildMission(
-      id: 1,
-      title: 'Uống sữa buổi sáng',
-      subtitle: 'Nhắc lúc 07:30 • Sau khi thức dậy',
-      badge: '07:30',
-      color: Color(0xFF1FA5FF),
-      isActive: true,
-      sortTime: '07:30',
-    ),
-    _ChildMission(
-      id: 2,
-      title: 'Làm bài tập về nhà',
-      subtitle: 'Nhắc lúc 19:30 • Hoàn thành bài tập toán',
-      badge: '19:30',
-      color: Color(0xFFFFC94A),
-      isActive: true,
-      sortTime: '19:30',
-    ),
-    _ChildMission(
-      id: 3,
-      title: 'Chuẩn bị đi ngủ',
-      subtitle: 'Nhắc lúc 21:30 • Đánh răng và đi ngủ sớm',
-      badge: '21:30',
-      color: Color(0xFF27C383),
-      isActive: true,
-      sortTime: '21:30',
-    ),
-  ];
-
   static Future<List<_ChildMission>> _loadMissions() async {
-    try {
-      final session = await AppDependencies.instance.authLocalDataSource
-          .getSavedSession();
-      final memberId = session?.userId.trim() ?? '';
-      if (memberId.isNotEmpty) {
-        final data = await AppDependencies.instance.apiClient.get(
-          ApiEndpoints.kidReminders,
-          queryParameters: {'member_uid': memberId},
-        );
+    final session = await AppDependencies.instance.authLocalDataSource
+        .getSavedSession();
+    final memberId = session?.userId.trim() ?? '';
+    if (memberId.isEmpty) {
+      return const [];
+    }
 
-        if (data is List && data.isNotEmpty) {
-          final missions =
-              data
-                  .map(_ChildMission.fromJson)
-                  .whereType<_ChildMission>()
-                  .where((mission) => mission.isActive)
-                  .toList()
-                ..sort((a, b) => a.sortTime.compareTo(b.sortTime));
+    final data = await AppDependencies.instance.apiClient.get(
+      ApiEndpoints.kidReminders,
+      queryParameters: {'member_uid': memberId},
+    );
+    if (data is! List) {
+      return const [];
+    }
 
-          if (missions.isNotEmpty) {
-            return missions;
-          }
-        }
-      }
-    } catch (_) {}
-
-    return _defaultMissions;
+    return data
+        .map(_ChildMission.fromJson)
+        .whereType<_ChildMission>()
+        .where((mission) => mission.isActive)
+        .toList()
+      ..sort((a, b) => a.sortTime.compareTo(b.sortTime));
   }
 
   static Future<_ChildHeroData> _loadHeroData() async {
@@ -798,26 +773,14 @@ class _ChildHomePageState extends State<ChildHomePage> {
       initial: _initialFromName(fullName),
       location: location,
       familyCount: contacts.length,
+      battery: await BatteryService.level(),
     );
-  }
-
-  static void _scheduleReminderNotifications(List<_ChildMission> missions) {
-    final notifications = missions
-        .map(
-          (mission) => KidReminderNotification(
-            id: mission.id,
-            title: mission.title,
-            reminderTime: mission.sortTime,
-          ),
-        )
-        .toList();
-    KidReminderNotificationScheduler.instance.scheduleToday(notifications);
   }
 
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
-      style: GoogleFonts.lexend(
+      style: GoogleFonts.beVietnamPro(
         color: _blueDark,
         fontSize: 20,
         fontWeight: FontWeight.w700,
@@ -860,10 +823,11 @@ class _ChildHomePageState extends State<ChildHomePage> {
     );
   }
 
-  static void _showSosSheet(BuildContext context) {
+  static void _showSosSheet(BuildContext pageContext) {
     showModalBottomSheet<void>(
-      context: context,
+      context: pageContext,
       backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (context) {
         return Container(
           decoration: const BoxDecoration(
@@ -894,7 +858,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                   const SizedBox(height: 18),
                   Text(
                     'SOS kh\u1EA9n c\u1EA5p',
-                    style: GoogleFonts.lexend(
+                    style: GoogleFonts.beVietnamPro(
                       color: _text,
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
@@ -902,7 +866,7 @@ class _ChildHomePageState extends State<ChildHomePage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'B\u1EA1n c\u00F3 th\u1EC3 g\u1ECDi ng\u01B0\u1EDDi th\u00E2n \u0111\u00E3 x\u00E1c nh\u1EADn ho\u1EB7c m\u1EDF chat gia \u0111\u00ECnh.',
+                    'Bấm Gửi SOS để báo ngay cho bố mẹ kèm vị trí của bạn.',
                     style: GoogleFonts.beVietnamPro(
                       color: _muted,
                       fontSize: 15,
@@ -910,6 +874,17 @@ class _ChildHomePageState extends State<ChildHomePage> {
                     ),
                   ),
                   const SizedBox(height: 18),
+                  _BottomActionTile(
+                    title: 'Gửi SOS',
+                    subtitle: 'Báo khẩn cấp cho người chăm sóc',
+                    icon: Icons.sos_rounded,
+                    color: _danger,
+                    onTap: () {
+                      Navigator.pop(context);
+                      unawaited(sendSos(pageContext));
+                    },
+                  ),
+                  const SizedBox(height: 12),
                   if (snapshot.connectionState == ConnectionState.waiting)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
@@ -1157,7 +1132,7 @@ class _KidBackground extends StatelessWidget {
               height: 190,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFFD8F4FF).withValues(alpha: 0.9),
+                color: const Color(0xFFDDF3F3).withValues(alpha: 0.9),
               ),
             ),
           ),
@@ -1169,7 +1144,7 @@ class _KidBackground extends StatelessWidget {
               height: 150,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFFE9FFF7).withValues(alpha: 0.9),
+                color: const Color(0xFFE6F6F3).withValues(alpha: 0.9),
               ),
             ),
           ),
@@ -1234,7 +1209,9 @@ class _KidMetric extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             value,
-            style: GoogleFonts.lexend(
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.beVietnamPro(
               color: Colors.white,
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -1291,7 +1268,7 @@ class _StatusChip extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             label,
-            style: GoogleFonts.lexend(
+            style: GoogleFonts.beVietnamPro(
               color: color,
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -1376,7 +1353,7 @@ class _BottomActionTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: GoogleFonts.lexend(
+                    style: GoogleFonts.beVietnamPro(
                       color: _ChildHomePageState._text,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -1426,6 +1403,7 @@ class _ChildHeroData {
     required this.initial,
     required this.location,
     required this.familyCount,
+    this.battery,
   });
 
   final String fullName;
@@ -1433,6 +1411,7 @@ class _ChildHeroData {
   final String initial;
   final UserLocation? location;
   final int familyCount;
+  final int? battery;
 
   String get locationLabel =>
       location?.formattedAddress ??

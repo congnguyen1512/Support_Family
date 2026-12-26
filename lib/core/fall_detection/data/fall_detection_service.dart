@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:family_guard/core/di/app_dependencies.dart';
 import 'package:family_guard/core/fall_detection/data/sensor_stream_service.dart';
 import 'package:family_guard/core/fall_detection/data/tflite_inference_service.dart';
 import 'package:family_guard/core/fall_detection/domain/fall_event.dart';
+import 'package:family_guard/core/storage/user_preferences.dart';
 import 'package:flutter/foundation.dart';
 
 class FallDetectionService {
@@ -90,6 +92,21 @@ class FallDetectionService {
 
     if (wasRunning) {
       startMonitoring();
+    }
+  }
+
+  /// Bật hoặc tắt theo cài đặt "Phát hiện té ngã" và loại tài khoản.
+  Future<void> applyPreference() async {
+    final session = await AppDependencies.instance.getSavedSessionUseCase();
+    await UserPreferences.instance.load();
+    final enabled = UserPreferences.instance.flag(
+      PrefKeys.fallDetection,
+      fallback: true,
+    );
+    if (session?.homeType == 'elderly' && enabled) {
+      startMonitoring();
+    } else {
+      await stopMonitoring();
     }
   }
 

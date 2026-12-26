@@ -1,3 +1,4 @@
+import type { BatchResponse } from 'firebase-admin/messaging';
 import { firebaseMessaging } from '../../config/firebase';
 import { PushTokensService } from '../push-tokens/push-tokens.service';
 
@@ -42,6 +43,49 @@ export class PushDeliveryService {
       },
     });
 
+    await this.removeInvalidTokens(tokens, response);
+  }
+
+  /**
+   * Bao cho may cua thanh vien tai lai lich nhac va dat lai chuong bao.
+   * Chi gui data (khong hien thong bao) va khong lam hong thao tac luu neu loi.
+   */
+  async notifyRemindersChanged(uid: string) {
+    await this.sendDataOnly(uid, 'reminders_changed');
+  }
+
+  /** Bao cho may cua be tai lai luat quan ly ung dung. */
+  async notifyAppControlChanged(uid: string) {
+    await this.sendDataOnly(uid, 'app_control_changed');
+  }
+
+  private async sendDataOnly(uid: string, type: string) {
+    if (!firebaseMessaging) {
+      return;
+    }
+
+    try {
+      const tokens = await pushTokensService.getTokensByUid(uid);
+      if (tokens.length === 0) {
+        return;
+      }
+
+      const response = await firebaseMessaging.sendEachForMulticast({
+        tokens,
+        data: { type },
+        android: { priority: 'high' },
+        apns: {
+          headers: { 'apns-priority': '5', 'apns-push-type': 'background' },
+          payload: { aps: { contentAvailable: true } },
+        },
+      });
+      await this.removeInvalidTokens(tokens, response);
+    } catch (error) {
+      console.error(`[push] ${type} failed`, error);
+    }
+  }
+
+  private async removeInvalidTokens(tokens: string[], response: BatchResponse) {
     const invalidTokens: string[] = [];
     response.responses.forEach((item, index) => {
       if (item.success) {

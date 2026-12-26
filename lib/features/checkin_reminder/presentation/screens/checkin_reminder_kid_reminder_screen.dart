@@ -1,6 +1,8 @@
+import 'dart:async';
+
 import 'package:family_guard/core/di/app_dependencies.dart';
 import 'package:family_guard/core/network/api_endpoints.dart';
-import 'package:family_guard/core/services/kid_reminder_notification_scheduler.dart';
+import 'package:family_guard/core/services/reminder_sync_service.dart';
 import 'package:family_guard/core/theme/app_colors.dart';
 import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:flutter/material.dart';
@@ -48,7 +50,8 @@ class _CheckinReminderKidReminderScreenState
   void initState() {
     super.initState();
     _remindersFuture = _loadReminders();
-    _remindersFuture.then(_scheduleNotificationsIfKid);
+    // Chỉ đặt chuông cho lịch của chính người đang đăng nhập.
+    unawaited(ReminderSyncService.instance.sync());
     _loadManagePermission();
   }
 
@@ -176,7 +179,7 @@ class _CheckinReminderKidReminderScreenState
                     const Text(
                       'Thêm nhắc nhỏ',
                       style: TextStyle(
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF0C1D1A),
@@ -196,7 +199,7 @@ class _CheckinReminderKidReminderScreenState
                         const Text(
                           'Giờ nhắc',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: Color(0xFF334155),
@@ -314,7 +317,7 @@ class _CheckinReminderKidReminderScreenState
                         child: const Text(
                           'Lưu nhắc nhỏ',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: Colors.white,
@@ -357,29 +360,6 @@ class _CheckinReminderKidReminderScreenState
     return labels[weekday] ?? 'T$weekday';
   }
 
-  Future<void> _scheduleNotificationsIfKid(
-    List<_KidReminderItem> reminders,
-  ) async {
-    final session = await AppDependencies.instance.authLocalDataSource
-        .getSavedSession();
-    if ((session?.userId.trim() ?? '') != widget.args.memberId.trim()) {
-      return;
-    }
-
-    await KidReminderNotificationScheduler.instance.scheduleToday(
-      reminders
-          .where((item) => item.isActive)
-          .map(
-            (item) => KidReminderNotification(
-              id: item.id,
-              title: item.title,
-              reminderTime: item.reminderTime,
-            ),
-          )
-          .toList(),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -417,7 +397,7 @@ class _CheckinReminderKidReminderScreenState
                         child: Text(
                           'Không thể tải nhắc nhỏ.',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                             color: Color(0xFF64748B),
@@ -433,7 +413,7 @@ class _CheckinReminderKidReminderScreenState
                         child: Text(
                           'Chưa có nhắc nhỏ.',
                           style: TextStyle(
-                            fontFamily: 'Lexend',
+                            fontFamily: 'BeVietnamPro',
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                             color: Color(0xFF64748B),
@@ -478,7 +458,7 @@ class _CheckinReminderKidReminderScreenState
                           borderRadius: BorderRadius.circular(16),
                         ),
                         textStyle: const TextStyle(
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
@@ -534,7 +514,7 @@ class _MemberHeader extends StatelessWidget {
                   Text(
                     name,
                     style: const TextStyle(
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF0C1D1A),
@@ -544,7 +524,7 @@ class _MemberHeader extends StatelessWidget {
                   const Text(
                     'Vai trò: Trẻ em',
                     style: TextStyle(
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       color: Color(0xFF00ACB2),
@@ -603,7 +583,7 @@ class _KidReminderTile extends StatelessWidget {
                 Text(
                   item.title,
                   style: const TextStyle(
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0C1D1A),
@@ -613,7 +593,7 @@ class _KidReminderTile extends StatelessWidget {
                 Text(
                   '${item.reminderTime} - ${item.scheduleLabel}',
                   style: const TextStyle(
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: Color(0xFF64748B),

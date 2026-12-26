@@ -29,8 +29,9 @@ export interface HealthReportSummary {
   on_time_rate: number;
   late_rate: number;
   missed_rate: number;
-  on_time_change: string;
-  late_change: string;
-  missed_change: string;
+  /** Chenh lech diem phan tram so voi ky truoc; null khi ky truoc chua co du lieu. */
+  on_time_change: number | null;
+  late_change: number | null;
+  missed_change: number | null;
   recent_logs: HealthActivityLogRecord[];
 }

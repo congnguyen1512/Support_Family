@@ -26,7 +26,7 @@ class SeniorHomeScheduleDesign extends StatelessWidget {
           children: [
             Text(
               'Lịch hôm nay',
-              style: GoogleFonts.lexend(
+              style: GoogleFonts.beVietnamPro(
                 color: SeniorHomePalette.primaryDark,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -69,7 +69,7 @@ class SeniorHomeScheduleDesign extends StatelessWidget {
             ),
             child: const Center(
               child: CircularProgressIndicator(
-                color: Color(0xFF00B3B8),
+                color: Color(0xFF00ACB2),
               ),
             ),
           )
@@ -108,7 +108,7 @@ class SeniorHomeScheduleDesign extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   'Chưa có lịch nhắc hôm nay',
-                  style: GoogleFonts.lexend(
+                  style: GoogleFonts.beVietnamPro(
                     color: SeniorHomePalette.text,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -166,7 +166,7 @@ class SeniorHomeScheduleDesign extends StatelessWidget {
                           children: [
                             Text(
                               item.title,
-                              style: GoogleFonts.lexend(
+                              style: GoogleFonts.beVietnamPro(
                                 color: SeniorHomePalette.text,
                                 fontSize: 17,
                                 fontWeight: FontWeight.w700,
@@ -197,7 +197,7 @@ class SeniorHomeScheduleDesign extends StatelessWidget {
                         ),
                         child: Text(
                           item.timeLabel,
-                          style: GoogleFonts.lexend(
+                          style: GoogleFonts.beVietnamPro(
                             color: SeniorHomePalette.primaryDark,
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
@@ -239,7 +239,7 @@ class SeniorHomeScheduleDesign extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'Cần hỗ trợ thêm?',
-                      style: GoogleFonts.lexend(
+                      style: GoogleFonts.beVietnamPro(
                         color: Colors.white,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -271,7 +271,7 @@ class SeniorHomeScheduleDesign extends StatelessWidget {
                 ),
                 child: Text(
                   'Mở hỗ trợ gia đình',
-                  style: GoogleFonts.lexend(fontWeight: FontWeight.w700),
+                  style: GoogleFonts.beVietnamPro(fontWeight: FontWeight.w700),
                 ),
               ),
             ],

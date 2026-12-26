@@ -86,7 +86,7 @@ class _SafeZoneTimeRulesScreenState extends State<SafeZoneTimeRulesScreen> {
           gradient: LinearGradient(
             begin: Alignment(0.50, -0.00),
             end: Alignment(0.50, 1.00),
-            colors: [Colors.white, AppColors.kPrimaryLight],
+            colors: [AppColors.background, AppColors.background],
           ),
         ),
         child: Column(
@@ -191,7 +191,7 @@ class _SafeZoneTimeRulesScreenState extends State<SafeZoneTimeRulesScreen> {
                   style: TextStyle(
                     color: Color(0xFF0C4A40),
                     fontSize: ResponsiveHelper.sp(context, 16),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w700,
                     height: 1.25,
                   ),
@@ -202,7 +202,7 @@ class _SafeZoneTimeRulesScreenState extends State<SafeZoneTimeRulesScreen> {
                   style: TextStyle(
                     color: Color(0xFF00ACB2),
                     fontSize: ResponsiveHelper.sp(context, 14),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w400,
                     height: 1.50,
                   ),
@@ -261,7 +261,7 @@ class _SafeZoneTimeRulesScreenState extends State<SafeZoneTimeRulesScreen> {
           style: TextStyle(
             color: Color(0xFF0C4A40),
             fontSize: ResponsiveHelper.sp(context, 16),
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
             fontWeight: FontWeight.w700,
             height: 1.50,
           ),
@@ -305,7 +305,7 @@ class _SafeZoneTimeRulesScreenState extends State<SafeZoneTimeRulesScreen> {
                         ? Colors.white
                         : const Color(0xFF0C4A40),
                     fontSize: ResponsiveHelper.sp(context, 14),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: isSelected
                         ? FontWeight.w700
                         : FontWeight.w500,
@@ -335,7 +335,7 @@ class _SafeZoneTimeRulesScreenState extends State<SafeZoneTimeRulesScreen> {
               style: TextStyle(
                 color: Color(0xFF0C4A40),
                 fontSize: ResponsiveHelper.sp(context, 16),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w700,
                 height: 1.50,
               ),
@@ -352,7 +352,7 @@ class _SafeZoneTimeRulesScreenState extends State<SafeZoneTimeRulesScreen> {
                 style: TextStyle(
                   color: Color(0xFF00ACB2),
                   fontSize: ResponsiveHelper.sp(context, 14),
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: FontWeight.w700,
                   height: 1.43,
                 ),
@@ -414,7 +414,7 @@ class _SafeZoneTimeRulesScreenState extends State<SafeZoneTimeRulesScreen> {
                 style: TextStyle(
                   color: Color(0xFF0C4A40),
                   fontSize: ResponsiveHelper.sp(context, 18),
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: FontWeight.w700,
                   height: 1.56,
                 ),
@@ -482,7 +482,7 @@ class _SafeZoneTimeRulesScreenState extends State<SafeZoneTimeRulesScreen> {
           style: TextStyle(
             color: Color(0xFF0C4A40),
             fontSize: ResponsiveHelper.sp(context, 16),
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
             fontWeight: FontWeight.w700,
             height: 1.50,
           ),
@@ -527,7 +527,7 @@ class _SafeZoneTimeRulesScreenState extends State<SafeZoneTimeRulesScreen> {
                             ? Colors.white
                             : const Color(0xFF0C4A40),
                         fontSize: ResponsiveHelper.sp(context, 14),
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontWeight: isSelected
                             ? FontWeight.w700
                             : FontWeight.w500,
@@ -555,7 +555,7 @@ class _SafeZoneTimeRulesScreenState extends State<SafeZoneTimeRulesScreen> {
           style: TextStyle(
             color: Color(0xFF0C4A40),
             fontSize: ResponsiveHelper.sp(context, 16),
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
             fontWeight: FontWeight.w700,
             height: 1.50,
           ),
@@ -648,7 +648,7 @@ class _SafeZoneTimeRulesScreenState extends State<SafeZoneTimeRulesScreen> {
                       style: TextStyle(
                         color: Color(0xFF9CA3AF),
                         fontSize: ResponsiveHelper.sp(context, 10),
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontWeight: FontWeight.w500,
                         height: 1.50,
                       ),

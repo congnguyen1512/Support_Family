@@ -11,10 +11,8 @@ class LoginCubit extends ChangeNotifier {
   final LoginUseCase _loginUseCase;
 
   final formKey = GlobalKey<FormState>();
-  final emailController =
-      TextEditingController(text: 'caregiver@familyguard.test');
-  final passwordController =
-      TextEditingController(text: 'FamilyGuard@123');
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
 
   LoginState _state = const LoginState();
   LoginState get state => _state;

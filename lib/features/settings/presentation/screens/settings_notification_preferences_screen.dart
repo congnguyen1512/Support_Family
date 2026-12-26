@@ -1,4 +1,6 @@
 import 'package:family_guard/core/constants/app_routes.dart';
+import 'package:family_guard/core/push_notification/push_notification_service.dart';
+import 'package:family_guard/core/storage/user_preferences.dart';
 import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/core/widgets/app_flow_bottom_nav.dart';
 import 'package:flutter/material.dart';
@@ -25,145 +27,176 @@ class SettingsNotificationPreferencesScreen extends StatefulWidget {
 
 class _SettingsNotificationPreferencesScreenState
     extends State<SettingsNotificationPreferencesScreen> {
-  bool emergencyAlerts = true;
-  bool safeZoneAlerts = true;
-  bool lowBatteryAlerts = true;
-  bool moodAlerts = false;
-  bool dailySummary = true;
-  bool quietHours = true;
-  String previewMode = 'Hiển thị đầy đủ';
+  final _prefs = UserPreferences.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefs.addListener(_onPrefsChanged);
+    _prefs.load();
+  }
+
+  @override
+  void dispose() {
+    _prefs.removeListener(_onPrefsChanged);
+    super.dispose();
+  }
+
+  void _onPrefsChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final previewMode = PushNotificationService.previewModeOf(_prefs);
     return Scaffold(
       backgroundColor: const Color(0xFFF0F8F7),
       body: SafeArea(
         child: Stack(
           children: [
-            SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppBackHeaderBar(
-                    title: 'Thông Báo',
-                    onBack: () => Navigator.maybePop(context),
-                    padding: EdgeInsets.zero,
-                    titleFontSize: 20,
-                  ),
-                  const SizedBox(height: 24),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text(
-                      'Điều chỉnh loại cảnh báo bạn muốn nhận trong Support Family để không bỏ lỡ các sự kiện quan trọng.',
-                      style: GoogleFonts.beVietnamPro(
-                        color: const Color(0xFF638888),
-                        fontSize: 13,
-                        height: 1.5,
-                      ),
+            Column(
+              children: [
+                AppBackHeaderBar(
+                  title: 'Thông báo',
+                  onBack: () => Navigator.maybePop(context),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            'Điều chỉnh loại cảnh báo bạn muốn nhận trong Support Family để không bỏ lỡ các sự kiện quan trọng.',
+                            style: GoogleFonts.beVietnamPro(
+                              color: const Color(0xFF638888),
+                              fontSize: 13,
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        const _SectionLabel(title: 'Ưu tiên'),
+                        const SizedBox(height: 8),
+                        _Card(
+                          children: [
+                            _ToggleRow(
+                              label: 'Cảnh báo khẩn cấp',
+                              subtitle: 'Luôn bật cho té ngã và SOS',
+                              value: true,
+                              onChanged: null,
+                            ),
+                            _divider(),
+                            _ToggleRow(
+                              label: 'Rời vùng an toàn',
+                              subtitle:
+                                  'Báo ngay trong app. Khi app đã đóng, máy chủ vẫn '
+                                  'gửi cảnh báo',
+                              value: _prefs.flag(
+                                PrefKeys.safeZoneAlerts,
+                                fallback: true,
+                              ),
+                              onChanged: (value) =>
+                                  _prefs.set(PrefKeys.safeZoneAlerts, value),
+                            ),
+                            _divider(),
+                            _ToggleRow(
+                              label: 'Pin yếu',
+                              subtitle: 'Nhắc khi thiết bị dưới 15% (sắp có)',
+                              value: _prefs.flag(
+                                PrefKeys.lowBatteryAlerts,
+                                fallback: false,
+                              ),
+                              onChanged: (value) =>
+                                  _prefs.set(PrefKeys.lowBatteryAlerts, value),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        const _SectionLabel(title: 'Hoạt động'),
+                        const SizedBox(height: 8),
+                        _Card(
+                          children: [
+                            _ToggleRow(
+                              label: 'Tâm trạng',
+                              subtitle:
+                                  'Xu hướng cảm xúc và nhật ký hằng ngày (sắp có)',
+                              value: _prefs.flag(
+                                PrefKeys.moodAlerts,
+                                fallback: false,
+                              ),
+                              onChanged: (value) =>
+                                  _prefs.set(PrefKeys.moodAlerts, value),
+                            ),
+                            _divider(),
+                            _ToggleRow(
+                              label: 'Tóm tắt cuối ngày',
+                              subtitle: 'Gửi báo cáo nhanh vào 20:00 (sắp có)',
+                              value: _prefs.flag(
+                                PrefKeys.dailySummary,
+                                fallback: false,
+                              ),
+                              onChanged: (value) =>
+                                  _prefs.set(PrefKeys.dailySummary, value),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        const _SectionLabel(title: 'Hiển thị'),
+                        const SizedBox(height: 8),
+                        _Card(
+                          children: [
+                            _ToggleRow(
+                              label: 'Chế độ yên lặng',
+                              subtitle:
+                                  'Tắt tiếng thông báo thường từ 22:00 đến 06:00, '
+                                  'cảnh báo khẩn vẫn kêu',
+                              value: _prefs.flag(
+                                PrefKeys.quietHours,
+                                fallback: false,
+                              ),
+                              onChanged: (value) =>
+                                  _prefs.set(PrefKeys.quietHours, value),
+                            ),
+                            _divider(),
+                            _SelectRow(
+                              label: 'Xem trước thông báo',
+                              value: previewMode,
+                              onTap: () => _cyclePreviewMode(previewMode),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        InkWell(
+                          onTap: _sendTest,
+                          borderRadius: BorderRadius.circular(24),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF00ACB2),
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              'Gửi thông báo thử',
+                              style: GoogleFonts.beVietnamPro(
+                                color: const Color(0xFFFFFFFF),
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  const _SectionLabel(title: 'Ưu tiên'),
-                  const SizedBox(height: 8),
-                  _Card(
-                    children: [
-                      _ToggleRow(
-                        label: 'Cảnh báo khẩn cấp',
-                        subtitle: 'Luôn bật cho té ngã và SOS',
-                        value: emergencyAlerts,
-                        onChanged: (value) =>
-                            setState(() => emergencyAlerts = value),
-                      ),
-                      _divider(),
-                      _ToggleRow(
-                        label: 'Rời vùng an toàn',
-                        subtitle: 'Thông báo khi thành viên ra khỏi khu vực',
-                        value: safeZoneAlerts,
-                        onChanged: (value) =>
-                            setState(() => safeZoneAlerts = value),
-                      ),
-                      _divider(),
-                      _ToggleRow(
-                        label: 'Pin yếu',
-                        subtitle: 'Nhắc khi thiết bị dưới 15%',
-                        value: lowBatteryAlerts,
-                        onChanged: (value) =>
-                            setState(() => lowBatteryAlerts = value),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  const _SectionLabel(title: 'Hoạt động'),
-                  const SizedBox(height: 8),
-                  _Card(
-                    children: [
-                      _ToggleRow(
-                        label: 'Tâm trạng',
-                        subtitle: 'Xu hướng cảm xúc và nhật ký hằng ngày',
-                        value: moodAlerts,
-                        onChanged: (value) => setState(() => moodAlerts = value),
-                      ),
-                      _divider(),
-                      _ToggleRow(
-                        label: 'Tóm tắt cuối ngày',
-                        subtitle: 'Gửi báo cáo nhanh vào 20:00',
-                        value: dailySummary,
-                        onChanged: (value) =>
-                            setState(() => dailySummary = value),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  const _SectionLabel(title: 'Hiển thị'),
-                  const SizedBox(height: 8),
-                  _Card(
-                    children: [
-                      _ToggleRow(
-                        label: 'Chế độ yên lặng',
-                        subtitle: 'Tạm ẩn âm thanh từ 22:00 đến 06:00',
-                        value: quietHours,
-                        onChanged: (value) =>
-                            setState(() => quietHours = value),
-                      ),
-                      _divider(),
-                      _SelectRow(
-                        label: 'Xem trước thông báo',
-                        value: previewMode,
-                        onTap: _cyclePreviewMode,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  InkWell(
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Đã gửi một thông báo thử nghiệm.'),
-                        ),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(24),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF17E8E8),
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'Gửi thông báo thử',
-                        style: GoogleFonts.inter(
-                          color: const Color(0xFF111818),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
             Positioned(
               left: 0,
@@ -183,14 +216,32 @@ class _SettingsNotificationPreferencesScreenState
     );
   }
 
-  void _cyclePreviewMode() {
-    setState(() {
-      previewMode = switch (previewMode) {
-        'Hiển thị đầy đủ' => 'Ẩn nội dung',
-        'Ẩn nội dung' => 'Chỉ biểu tượng',
-        _ => 'Hiển thị đầy đủ',
-      };
-    });
+  void _cyclePreviewMode(String current) {
+    _prefs.set(
+      PrefKeys.previewMode,
+      current == PushNotificationService.previewFull
+          ? PushNotificationService.previewHidden
+          : PushNotificationService.previewFull,
+    );
+  }
+
+  Future<void> _sendTest() async {
+    final shown = await PushNotificationService.instance.showTestNotification();
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            shown
+                ? 'Đã gửi một thông báo thử, hãy xem thanh thông báo.'
+                : 'Chưa gửi được. Hãy cho phép app gửi thông báo.',
+          ),
+        ),
+      );
   }
 }
 
@@ -205,7 +256,7 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Text(
         title.toUpperCase(),
-        style: GoogleFonts.inter(
+        style: GoogleFonts.beVietnamPro(
           color: const Color(0xFF638888),
           fontSize: 12,
           fontWeight: FontWeight.w600,
@@ -251,7 +302,7 @@ class _ToggleRow extends StatelessWidget {
   final String label;
   final String subtitle;
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -265,7 +316,7 @@ class _ToggleRow extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF111818),
                     fontSize: 17,
                     fontWeight: FontWeight.w500,
@@ -274,7 +325,7 @@ class _ToggleRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF638888),
                     fontSize: 13,
                     height: 1.4,
@@ -286,7 +337,7 @@ class _ToggleRow extends StatelessWidget {
           Switch(
             value: value,
             activeThumbColor: Colors.white,
-            activeTrackColor: const Color(0xFF2DD4BF),
+            activeTrackColor: const Color(0xFF00ACB2),
             inactiveThumbColor: Colors.white,
             inactiveTrackColor: const Color(0xFFE5E7EB),
             onChanged: onChanged,
@@ -319,7 +370,7 @@ class _SelectRow extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFF111818),
                   fontSize: 17,
                   fontWeight: FontWeight.w500,
@@ -328,7 +379,7 @@ class _SelectRow extends StatelessWidget {
             ),
             Text(
               value,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.beVietnamPro(
                 color: const Color(0xFF638888),
                 fontSize: 15,
                 fontWeight: FontWeight.w500,

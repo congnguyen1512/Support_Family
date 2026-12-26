@@ -18,6 +18,8 @@ class UpdateMyLocationUseCase {
     String? city,
     String? country,
     String? placeName,
+    int? batteryLevel,
+    bool saveHistory = true,
     String? timestamp,
   }) {
     return _repository.updateMyLocation(
@@ -32,6 +34,8 @@ class UpdateMyLocationUseCase {
       city: city,
       country: country,
       placeName: placeName,
+      batteryLevel: batteryLevel,
+      saveHistory: saveHistory,
       timestamp: timestamp,
     );
   }

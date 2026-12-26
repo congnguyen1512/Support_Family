@@ -14,6 +14,15 @@ class LocationRepositoryImpl implements LocationRepository {
   }
 
   @override
+  Future<List<UserLocation>> getLocationHistory({
+    required String memberId,
+    required DateTime from,
+    required DateTime to,
+  }) {
+    return _remote.getLocationHistory(memberId: memberId, from: from, to: to);
+  }
+
+  @override
   Future<UserLocation?> getMyLocation() {
     return _remote.getMyLocation();
   }
@@ -31,6 +40,8 @@ class LocationRepositoryImpl implements LocationRepository {
     String? city,
     String? country,
     String? placeName,
+    int? batteryLevel,
+    bool saveHistory = true,
     String? timestamp,
   }) {
     return _remote.updateMyLocation(
@@ -45,6 +56,8 @@ class LocationRepositoryImpl implements LocationRepository {
       city: city,
       country: country,
       placeName: placeName,
+      batteryLevel: batteryLevel,
+      saveHistory: saveHistory,
       timestamp: timestamp,
     );
   }

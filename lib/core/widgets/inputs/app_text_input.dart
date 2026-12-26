@@ -106,7 +106,7 @@ class AppTextInput extends StatelessWidget {
       maxLines: obscureText ? 1 : maxLines,
       minLines: obscureText ? null : minLines,
       style: textStyle ??
-          GoogleFonts.publicSans(
+          GoogleFonts.beVietnamPro(
             color: AppColors.borderDark,
             fontSize: 16,
             fontWeight: FontWeight.w500,
@@ -120,13 +120,13 @@ class AppTextInput extends StatelessWidget {
         fillColor: resolvedFillColor,
         contentPadding: contentPadding,
         hintStyle: hintStyle ??
-            GoogleFonts.publicSans(
+            GoogleFonts.beVietnamPro(
               color: AppColors.textSecondary,
               fontSize: 16,
               fontWeight: FontWeight.w400,
             ),
         errorStyle: errorStyle ??
-            GoogleFonts.publicSans(
+            GoogleFonts.beVietnamPro(
               color: resolvedErrorBorderColor,
               fontSize: 12,
               fontWeight: FontWeight.w500,

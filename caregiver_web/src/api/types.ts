@@ -322,9 +322,9 @@ export interface HealthReport {
   on_time_rate: number;
   late_rate: number;
   missed_rate: number;
-  on_time_change: string;
-  late_change: string;
-  missed_change: string;
+  on_time_change: number | null;
+  late_change: number | null;
+  missed_change: number | null;
   recent_logs: HealthLog[];
 }
 

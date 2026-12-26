@@ -1,16 +1,22 @@
+import 'dart:async';
+
 import 'package:family_guard/core/constants/app_routes.dart';
 import 'package:family_guard/core/di/app_dependencies.dart';
-import 'package:family_guard/core/services/kid_reminder_notification_scheduler.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
-import 'package:family_guard/core/fall_detection/presentation/fall_detection_debug_panel.dart';
+import 'package:family_guard/core/alerts/sos_sender.dart';
+import 'package:family_guard/core/network/api_exception.dart';
+import 'package:family_guard/core/services/reminder_sync_service.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/core/widgets/app_flow_bottom_nav.dart';
 import 'package:family_guard/features/calling/presentation/screens/call_flow_models.dart';
+import 'package:family_guard/features/emotion/presentation/widgets/mood_checkin_card.dart';
 import 'package:family_guard/features/home/domain/entities/quick_contact.dart';
 import 'package:family_guard/features/home/presentation/widgets/senior_home/senior_home_data.dart';
 import 'package:family_guard/features/home/presentation/widgets/senior_home/senior_home_schedule_design.dart';
 import 'package:family_guard/features/home/presentation/widgets/senior_home/senior_sos_sheet.dart';
 import 'package:family_guard/features/reminder/data/datasources/reminder_remote_data_source.dart';
 import 'package:family_guard/features/reminder/data/models/reminder_model.dart';
+import 'package:family_guard/features/reminder/presentation/widgets/voice_play_button.dart';
+import 'package:family_guard/features/tracking/data/datasources/health_tracking_remote_data_source.dart';
 import 'package:family_guard/features/tracking/presentation/screens/member_tracking/member_tracking_models.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -60,7 +66,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
           _reminders = list;
           _isLoadingReminders = false;
         });
-        _scheduleSeniorReminders(list);
+        unawaited(ReminderSyncService.instance.sync());
       }
     } catch (e) {
       debugPrint('Lỗi tải lịch nhắc người cao tuổi: $e');
@@ -68,30 +74,6 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
         setState(() => _isLoadingReminders = false);
       }
     }
-  }
-
-  void _scheduleSeniorReminders(List<ReminderModel> list) {
-    List<ReminderNotificationItem> activeToday;
-    if (list.isNotEmpty) {
-      activeToday = list.where((r) => r.isActive).map((r) {
-        return ReminderNotificationItem(
-          id: r.id,
-          title: r.title,
-          reminderTime: r.reminderTime,
-          subtitle: r.subtitle,
-        );
-      }).toList();
-    } else {
-      activeToday = SeniorHomeMockData.schedule.asMap().entries.map((e) {
-        return ReminderNotificationItem(
-          id: 1000 + e.key,
-          title: e.value.title,
-          reminderTime: e.value.timeLabel,
-          subtitle: e.value.subtitle,
-        );
-      }).toList();
-    }
-    ReminderNotificationScheduler.instance.scheduleToday(activeToday);
   }
 
   @override
@@ -114,7 +96,10 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 110),
-                  child: Column(
+                  // Ink vẽ lên Material gần nhất; đặt Material trong vùng cuộn để nó bị cắt đúng.
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildTopBar(context),
@@ -127,11 +112,12 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                       const SizedBox(height: 18),
                       _buildQuickContactCard(context),
                       const SizedBox(height: 20),
+                      const MoodCheckinCard(),
+                      const SizedBox(height: 20),
                       _buildScheduleSection(context),
-                      const SizedBox(height: 24),
-                      const FallDetectionDebugPanel(),
                       const SizedBox(height: 16),
                     ],
+                    ),
                   ),
                 ),
               ),
@@ -167,7 +153,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
           child: Text(
             'Support Family',
             textAlign: TextAlign.center,
-            style: GoogleFonts.lexend(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF00AEB4),
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -220,7 +206,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
       child: Center(
         child: Text(
           'Bạn an toàn',
-          style: GoogleFonts.lexend(
+          style: GoogleFonts.beVietnamPro(
             color: const Color(0xFF17233D),
             fontSize: 22,
             fontWeight: FontWeight.w700,
@@ -266,7 +252,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
               const SizedBox(height: 4),
               Text(
                 'SOS',
-                style: GoogleFonts.lexend(
+                style: GoogleFonts.beVietnamPro(
                   color: Colors.white,
                   fontSize: 32,
                   fontWeight: FontWeight.w800,
@@ -309,7 +295,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                 children: [
                   Text(
                     'Liên hệ nhanh',
-                    style: GoogleFonts.lexend(
+                    style: GoogleFonts.beVietnamPro(
                       color: const Color(0xFF17233D),
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
@@ -357,7 +343,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                 width: 44,
                 height: 44,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF00B3B8),
+                  color: Color(0xFF00ACB2),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -373,14 +359,10 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
   }
 
   Widget _buildScheduleSection(BuildContext context) {
-    List<SeniorScheduleItem> scheduleItems = _reminders
+    final scheduleItems = _reminders
         .where((r) => r.isActive)
         .map((r) => SeniorScheduleItem.fromReminder(r))
         .toList();
-
-    if (scheduleItems.isEmpty) {
-      scheduleItems = SeniorHomeMockData.schedule;
-    }
 
     return SeniorHomeScheduleDesign(
       items: scheduleItems,
@@ -388,6 +370,23 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
       onItemTap: (item) => _showReminderDetailSheet(context, item),
       onSupportTap: () => _showSupportOptionsSheet(context),
     );
+  }
+
+  Future<void> _completeReminder(int id) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var message = 'Đã ghi nhận hoàn thành lịch nhắc này!';
+    try {
+      await HealthTrackingRemoteDataSourceImpl().completeReminder(
+        source: 'reminder',
+        id: id,
+      );
+    } catch (error) {
+      debugPrint('Không lưu được hoàn thành: $error');
+      message = error is ApiException
+          ? 'Chưa lưu được: ${error.message}'
+          : 'Chưa lưu được. Vui lòng thử lại.';
+    }
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _showReminderDetailSheet(
@@ -448,7 +447,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                           ),
                           child: Text(
                             item.timeLabel,
-                            style: GoogleFonts.lexend(
+                            style: GoogleFonts.beVietnamPro(
                               color: const Color(0xFF0B6E73),
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -458,7 +457,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                         const SizedBox(height: 6),
                         Text(
                           item.title,
-                          style: GoogleFonts.lexend(
+                          style: GoogleFonts.beVietnamPro(
                             color: const Color(0xFF17233D),
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
@@ -483,7 +482,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                   children: [
                     Text(
                       'Chi tiết & Ghi chú',
-                      style: GoogleFonts.lexend(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF64748B),
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -526,6 +525,10 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                   ],
                 ),
               ),
+              if ((reminder?.voiceUrl ?? '').isNotEmpty) ...[
+                const SizedBox(height: 16),
+                VoicePlayButton(reminderId: reminder!.id),
+              ],
               const SizedBox(height: 24),
               Row(
                 children: [
@@ -541,7 +544,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                       ),
                       child: Text(
                         'Đóng',
-                        style: GoogleFonts.lexend(
+                        style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFF64748B),
                           fontWeight: FontWeight.w600,
                         ),
@@ -554,32 +557,9 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                     child: ElevatedButton.icon(
                       onPressed: () {
                         Navigator.pop(sheetContext);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: const Color(0xFF1D9C63),
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            content: Row(
-                              children: [
-                                const Icon(
-                                  Icons.check_circle_rounded,
-                                  color: Colors.white,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    'Bà đã ghi nhận hoàn thành lịch nhắc này!',
-                                    style: GoogleFonts.beVietnamPro(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
+                        if (reminder != null) {
+                          _completeReminder(reminder.id);
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         elevation: 0,
@@ -593,7 +573,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                       icon: const Icon(Icons.check_circle_outline_rounded, size: 20),
                       label: Text(
                         'Đã hoàn thành',
-                        style: GoogleFonts.lexend(
+                        style: GoogleFonts.beVietnamPro(
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
                         ),
@@ -634,7 +614,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
               const SizedBox(height: 20),
               Text(
                 'Hỗ trợ gia đình',
-                style: GoogleFonts.lexend(
+                style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFF17233D),
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
@@ -658,11 +638,11 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                     color: Color(0xFFE0F7F7),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.call_rounded, color: Color(0xFF00B3B8)),
+                  child: const Icon(Icons.call_rounded, color: Color(0xFF00ACB2)),
                 ),
                 title: Text(
                   'Gọi cho người thân',
-                  style: GoogleFonts.lexend(
+                  style: GoogleFonts.beVietnamPro(
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
@@ -700,7 +680,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                 ),
                 title: Text(
                   'Nhắn tin gia đình',
-                  style: GoogleFonts.lexend(
+                  style: GoogleFonts.beVietnamPro(
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
@@ -732,7 +712,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                 ),
                 title: Text(
                   'Báo động SOS',
-                  style: GoogleFonts.lexend(
+                  style: GoogleFonts.beVietnamPro(
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                     color: const Color(0xFFDC2626),
@@ -783,7 +763,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
               const SizedBox(height: 18),
               Text(
                 contact.name,
-                style: GoogleFonts.lexend(
+                style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFF17233D),
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
@@ -806,11 +786,11 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                     color: Color(0xFFE0F7F7),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.call_rounded, color: Color(0xFF00B3B8)),
+                  child: const Icon(Icons.call_rounded, color: Color(0xFF00ACB2)),
                 ),
                 title: Text(
                   'Gọi ngay',
-                  style: GoogleFonts.lexend(
+                  style: GoogleFonts.beVietnamPro(
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
                   ),
@@ -832,7 +812,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                 ),
                 title: Text(
                   'Thay đổi người liên hệ',
-                  style: GoogleFonts.lexend(
+                  style: GoogleFonts.beVietnamPro(
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
                   ),
@@ -857,7 +837,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
                 ),
                 title: Text(
                   'Xóa liên hệ nhanh',
-                  style: GoogleFonts.lexend(
+                  style: GoogleFonts.beVietnamPro(
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
                     color: const Color(0xFFDC2626),
@@ -906,24 +886,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
           onSafeTap: () => Navigator.pop(sheetContext),
           onEmergencyTap: () async {
             Navigator.pop(sheetContext);
-            try {
-              final loc =
-                  AppDependencies.instance.locationTrackingService.lastLocation;
-              await AppDependencies.instance.createFallNotificationUseCase(
-                location: loc,
-              );
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Đã gửi cảnh báo khẩn cấp đến người thân!'),
-                    backgroundColor: Color(0xFFFF1717),
-                  ),
-                );
-              }
-            } catch (e) {
-              debugPrint('Lỗi gửi cảnh báo SOS: $e');
-            }
-
+            await sendSos(context);
             if (!context.mounted) return;
             if (_quickContact == null) {
               _showAddQuickContactSheet(context);
@@ -961,7 +924,7 @@ class _SeniorHomePageState extends State<SeniorHomePage> {
               const SizedBox(height: 18),
               Text(
                 'Thêm liên hệ nhanh',
-                style: GoogleFonts.lexend(
+                style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFF17233D),
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
@@ -1157,7 +1120,7 @@ class _SeniorContactDirectoryScreenState
       body: SafeArea(
         child: Column(
           children: [
-            _SheetHeader(
+            AppBackHeaderBar(
               title: 'Thêm từ danh bạ',
               onBack: () => Navigator.maybePop(context),
             ),
@@ -1165,7 +1128,7 @@ class _SeniorContactDirectoryScreenState
               child: _isLoading
                   ? const Center(
                       child: CircularProgressIndicator(
-                        color: Color(0xFF00B3B8),
+                        color: Color(0xFF00ACB2),
                       ),
                     )
                   : SingleChildScrollView(
@@ -1188,7 +1151,7 @@ class _SeniorContactDirectoryScreenState
                               children: [
                                 const Icon(
                                   Icons.search_rounded,
-                                  color: Color(0xFF00B3B8),
+                                  color: Color(0xFF00ACB2),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -1202,7 +1165,7 @@ class _SeniorContactDirectoryScreenState
                                         color: const Color(0xFF9BA6B2),
                                         fontSize: 14,
                                       ),
-                                      border: InputBorder.none,
+                                      border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false,
                                     ),
                                   ),
                                 ),
@@ -1265,7 +1228,7 @@ class _SeniorContactDirectoryScreenState
                                           children: [
                                             Text(
                                               contact.name,
-                                              style: GoogleFonts.lexend(
+                                              style: GoogleFonts.beVietnamPro(
                                                 color: const Color(0xFF17233D),
                                                 fontSize: 15,
                                                 fontWeight: FontWeight.w700,
@@ -1287,7 +1250,7 @@ class _SeniorContactDirectoryScreenState
                                         height: 34,
                                         decoration: BoxDecoration(
                                           color: isSelected
-                                              ? const Color(0xFF00B3B8)
+                                              ? const Color(0xFF00ACB2)
                                               : const Color(0xFFF1F7F8),
                                           shape: BoxShape.circle,
                                         ),
@@ -1297,7 +1260,7 @@ class _SeniorContactDirectoryScreenState
                                               : Icons.add_rounded,
                                           color: isSelected
                                               ? Colors.white
-                                              : const Color(0xFF00B3B8),
+                                              : const Color(0xFF00ACB2),
                                         ),
                                       ),
                                     ],
@@ -1321,14 +1284,14 @@ class _SeniorContactDirectoryScreenState
                       : null,
                   style: ElevatedButton.styleFrom(
                     elevation: 0,
-                    backgroundColor: const Color(0xFF00B3B8),
+                    backgroundColor: const Color(0xFF00ACB2),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(28),
                     ),
                   ),
                   child: Text(
                     'Thêm',
-                    style: GoogleFonts.lexend(
+                    style: GoogleFonts.beVietnamPro(
                       color: Colors.white,
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
@@ -1369,7 +1332,7 @@ class _SeniorAddPhoneScreenState extends State<_SeniorAddPhoneScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            _SheetHeader(
+            AppBackHeaderBar(
               title: 'Thêm số điện thoại',
               onBack: () => Navigator.maybePop(context),
             ),
@@ -1387,7 +1350,7 @@ class _SeniorAddPhoneScreenState extends State<_SeniorAddPhoneScreen> {
                       ),
                       child: const Icon(
                         Icons.person_add_alt_rounded,
-                        color: Color(0xFF00B3B8),
+                        color: Color(0xFF00ACB2),
                         size: 42,
                       ),
                     ),
@@ -1431,14 +1394,14 @@ class _SeniorAddPhoneScreenState extends State<_SeniorAddPhoneScreen> {
                   onPressed: _submit,
                   style: ElevatedButton.styleFrom(
                     elevation: 0,
-                    backgroundColor: const Color(0xFF00B3B8),
+                    backgroundColor: const Color(0xFF00ACB2),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(28),
                     ),
                   ),
                   child: Text(
                     'Thêm',
-                    style: GoogleFonts.lexend(
+                    style: GoogleFonts.beVietnamPro(
                       color: Colors.white,
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
@@ -1532,7 +1495,7 @@ class _CircleIconButton extends StatelessWidget {
           color: Color(0xFFE9F9FA),
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, color: const Color(0xFF00B3B8)),
+        child: Icon(icon, color: const Color(0xFF00ACB2)),
       ),
     );
   }
@@ -1571,7 +1534,7 @@ class _QuickAddOption extends StatelessWidget {
                 color: const Color(0xFFE0F7F7),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(icon, color: const Color(0xFF00B3B8)),
+              child: Icon(icon, color: const Color(0xFF00ACB2)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1580,7 +1543,7 @@ class _QuickAddOption extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: GoogleFonts.lexend(
+                    style: GoogleFonts.beVietnamPro(
                       color: const Color(0xFF17233D),
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -1600,39 +1563,6 @@ class _QuickAddOption extends StatelessWidget {
             const Icon(Icons.chevron_right_rounded, color: Color(0xFFB0BAC7)),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SheetHeader extends StatelessWidget {
-  const _SheetHeader({required this.title, required this.onBack});
-
-  final String title;
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-      child: Row(
-        children: [
-          AppBackButton(
-            onPressed: onBack,
-          ),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.lexend(
-                color: const Color(0xFF17233D),
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const SizedBox(width: 40),
-        ],
       ),
     );
   }
@@ -1701,7 +1631,7 @@ class _SeniorTextField extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF00B3B8)),
+          borderSide: const BorderSide(color: Color(0xFF00ACB2)),
         ),
       ),
     );

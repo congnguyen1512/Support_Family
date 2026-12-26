@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:family_guard/core/utils/responsive/responsive.dart';
@@ -107,7 +108,7 @@ class _SafeZoneConfigScreenState extends State<SafeZoneConfigScreen> {
           style: TextStyle(
             color: const Color(0xFF00ACB2),
             fontSize: ResponsiveHelper.sp(context, 16),
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
             fontWeight: FontWeight.w500,
             height: 1.50,
           ),
@@ -125,7 +126,7 @@ class _SafeZoneConfigScreenState extends State<SafeZoneConfigScreen> {
         style: TextStyle(
           color: const Color(0xFF0C1D1A),
           fontSize: ResponsiveHelper.sp(context, 16),
-          fontFamily: 'Lexend',
+          fontFamily: 'BeVietnamPro',
           fontWeight: FontWeight.w700,
           height: 1.50,
         ),
@@ -173,10 +174,7 @@ class _SafeZoneConfigScreenState extends State<SafeZoneConfigScreen> {
                   interactionOptions: InteractionOptions(flags: InteractiveFlag.none),
                 ),
                 children: [
-                  TileLayer(
-                    urlTemplate: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.example.figma_app',
-                  ),
+                  const AppMapLayer(),
                 ],
               ),
             ),
@@ -194,7 +192,7 @@ class _SafeZoneConfigScreenState extends State<SafeZoneConfigScreen> {
                   style: TextStyle(
                     color: const Color(0xFF00ACB2),
                     fontSize: ResponsiveHelper.sp(context, 18),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w700,
                     height: 1.56,
                   ),
@@ -205,7 +203,7 @@ class _SafeZoneConfigScreenState extends State<SafeZoneConfigScreen> {
                   style: TextStyle(
                     color: const Color(0xFF6B7280),
                     fontSize: ResponsiveHelper.sp(context, 14),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w400,
                     height: 1.63,
                   ),
@@ -284,7 +282,7 @@ class _SafeZoneConfigScreenState extends State<SafeZoneConfigScreen> {
                         ? Colors.white
                         : const Color(0xFF4B5563),
                     fontSize: ResponsiveHelper.sp(context, 16),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w500,
                     height: 1.50,
                   ),
@@ -378,7 +376,7 @@ class _SafeZoneConfigScreenState extends State<SafeZoneConfigScreen> {
               style: TextStyle(
                 color: const Color(0xFF0C1D1A),
                 fontSize: ResponsiveHelper.sp(context, 16),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w500,
                 height: 1.50,
               ),
@@ -438,7 +436,7 @@ class _SafeZoneConfigScreenState extends State<SafeZoneConfigScreen> {
             style: TextStyle(
               color: const Color(0xFF0C1D1A),
               fontSize: ResponsiveHelper.sp(context, 16),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w700,
               height: 1.50,
             ),
@@ -450,7 +448,7 @@ class _SafeZoneConfigScreenState extends State<SafeZoneConfigScreen> {
               style: TextStyle(
                 color: const Color(0xFF00ACB2),
                 fontSize: ResponsiveHelper.sp(context, 14),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w400,
                 height: 1.43,
               ),
@@ -520,7 +518,7 @@ class _SafeZoneConfigScreenState extends State<SafeZoneConfigScreen> {
                       style: TextStyle(
                         color: const Color(0xFF0C1D1A),
                         fontSize: ResponsiveHelper.sp(context, 16),
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontWeight: FontWeight.w500,
                         height: 1.50,
                       ),
@@ -569,7 +567,7 @@ class _SafeZoneConfigScreenState extends State<SafeZoneConfigScreen> {
         bottom: MediaQuery.of(context).padding.bottom + 16,
       ),
       decoration: const BoxDecoration(
-        color: Color(0xF2F0F8F7),
+        color: Colors.white,
         border: Border(
           top: BorderSide(width: 1, color: Color(0x1900ACB2)),
         ),

@@ -20,6 +20,7 @@ class UserLocationModel extends UserLocation {
     super.city,
     super.country,
     super.placeName,
+    super.batteryLevel,
     super.updatedAt,
     super.createdAt,
   });
@@ -44,6 +45,7 @@ class UserLocationModel extends UserLocation {
       city: json['city']?.toString(),
       country: json['country']?.toString(),
       placeName: json['place_name']?.toString(),
+      batteryLevel: _toDouble(json['battery_level'])?.round(),
       updatedAt: _toDateTime(json['updated_at']),
       createdAt: _toDateTime(json['created_at']),
     );

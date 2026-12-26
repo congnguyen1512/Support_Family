@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:family_guard/core/utils/responsive/responsive.dart';
 import 'package:family_guard/core/theme/app_colors.dart';
 import 'package:family_guard/core/theme/app_dimens.dart';
+import 'package:family_guard/core/services/voice_service.dart';
 import 'package:family_guard/core/widgets/app_back_header.dart';
 
 /// Screen: Ghi âm lời nhắc (Voice Recording)
@@ -24,7 +25,12 @@ class VoiceRecordingScreen extends StatefulWidget {
 class _VoiceRecordingScreenState extends State<VoiceRecordingScreen>
     with TickerProviderStateMixin {
   // Recording state
-  bool _isRecording = true;
+  static const _maxSeconds = 120;
+  final _voice = VoiceService.instance;
+  bool _isRecording = false;
+  bool _saving = false;
+  bool _busy = false;
+  String? _error;
   bool _isPaused = false;
   int _elapsedSeconds = 0;
   Timer? _timer;
@@ -47,11 +53,15 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen>
     )..repeat(reverse: true);
 
     _startTimer();
+    _begin();
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    if (VoiceService.isSupported) {
+      _voice.cancel();
+    }
     _pulseController.dispose();
     _waveController.dispose();
     super.dispose();
@@ -62,6 +72,9 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen>
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_isRecording && !_isPaused) {
         setState(() => _elapsedSeconds++);
+        if (_elapsedSeconds >= _maxSeconds) {
+          _togglePause();
+        }
       }
     });
   }
@@ -250,9 +263,20 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen>
   // -- Status text --
 
   Widget _buildStatus() {
-    final text = _isPaused ? 'T\u1EA0M D\u1EEANG' : '\u0110ANG GHI \u00C2M...';
+    final text =
+        _error ??
+        (_saving
+            ? 'ĐANG LƯU...'
+            : _elapsedSeconds >= _maxSeconds
+            ? 'ĐÃ ĐỦ 2 PHÚT'
+            : _isPaused
+            ? 'TẠM DỪNG'
+            : _isRecording
+            ? 'ĐANG GHI ÂM...'
+            : 'ĐANG MỞ MICRO...');
     return Text(
       text,
+      textAlign: TextAlign.center,
       style: TextStyle(
         color: _isPaused ? AppColors.textMuted : AppColors.primary,
         fontSize: ResponsiveHelper.sp(context, 14),
@@ -340,7 +364,7 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen>
                 width: double.infinity,
                 height: AppDimens.buttonHeightXLarge,
                 child: ElevatedButton(
-                  onPressed: _onSave,
+                  onPressed: _isRecording && !_saving ? _onSave : null,
                   child: const Text('Lưu lời nhắc'),
                 ),
               ),
@@ -403,24 +427,82 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen>
 
   // -- Actions --
 
-  void _togglePause() {
-    setState(() => _isPaused = !_isPaused);
+  Future<void> _begin() async {
+    if (_busy) {
+      return;
+    }
+    _busy = true;
+    String? failure;
+    try {
+      if (!VoiceService.isSupported) {
+        failure = 'Máy này chưa hỗ trợ ghi âm.';
+      } else if (!await _voice.requestPermission()) {
+        failure = 'Hãy cho phép dùng micro rồi bấm Ghi âm lại.';
+      } else if (mounted) {
+        await _voice.start();
+      }
+    } catch (error) {
+      debugPrint('Không ghi âm được: $error');
+      failure = 'Không mở được micro.';
+    }
+    _busy = false;
+    if (mounted) {
+      setState(() {
+        _error = failure;
+        _isRecording = failure == null;
+        _isPaused = false;
+        _elapsedSeconds = 0;
+      });
+    } else if (VoiceService.isSupported) {
+      await _voice.cancel(); // Đã rời màn trong lúc mở micro.
+    }
+  }
+
+  Future<void> _togglePause() async {
+    if (!_isRecording || _saving || _busy) {
+      return;
+    }
+    final pause = !_isPaused;
+    if (!pause && _elapsedSeconds >= _maxSeconds) {
+      return;
+    }
+    await (pause ? _voice.pause() : _voice.resume());
+    if (mounted) {
+      setState(() => _isPaused = pause);
+    }
   }
 
   void _onRestart() {
-    setState(() {
-      _elapsedSeconds = 0;
-      _isPaused = false;
-      _isRecording = true;
-    });
+    if (!_saving) {
+      setState(() => _isRecording = false);
+      _begin();
+    }
   }
 
-  void _onSave() {
-    // TODO: Lưu file ghi âm thực tế
-    Navigator.pop(context, {
-      'duration': _elapsedSeconds,
-      'saved': true,
+  Future<void> _onSave() async {
+    setState(() {
+      _saving = true;
+      _isPaused = true;
     });
+    try {
+      final audio = await _voice.stop();
+      if (audio == null || audio.isEmpty) {
+        throw StateError('empty recording');
+      }
+      final path = await _voice.upload(audio);
+      if (mounted) {
+        Navigator.pop(context, path);
+      }
+    } catch (error) {
+      debugPrint('Không lưu được ghi âm: $error');
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _isRecording = false;
+          _error = 'Chưa lưu được. Bấm Ghi âm lại để thử lần nữa.';
+        });
+      }
+    }
   }
 
   void _showDiscardDialog(BuildContext context) {

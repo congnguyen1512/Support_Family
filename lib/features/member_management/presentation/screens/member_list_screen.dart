@@ -1,11 +1,14 @@
+import 'dart:async';
+
 import 'package:family_guard/core/constants/app_routes.dart';
 import 'package:family_guard/core/di/app_dependencies.dart';
 import 'package:family_guard/core/routes/app_route_observer.dart';
 import 'package:family_guard/core/widgets/app_back_header.dart';
-import 'package:family_guard/features/member_management/domain/entities/relationship.dart';
+import 'package:family_guard/features/location_tracking/domain/entities/user_location.dart';
 import 'package:family_guard/features/member_management/presentation/cubit/member_management_cubit.dart';
 import 'package:family_guard/features/member_management/presentation/models/member_management_demo_data.dart';
 import 'package:family_guard/features/member_management/presentation/widgets/member_detail_figma_screen.dart';
+import 'package:family_guard/features/tracking/data/member_tracking_loader.dart';
 import 'package:family_guard/features/tracking/presentation/screens/member_tracking/member_tracking_models.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -20,6 +23,9 @@ class ThanhVienScreen extends StatefulWidget {
 class _ThanhVienScreenState extends State<ThanhVienScreen> with RouteAware {
   late final MemberManagementCubit _cubit;
   ModalRoute<dynamic>? _route;
+  Map<String, UserLocation> _locations = const {};
+  String _query = '';
+  Timer? _refreshTimer;
 
   @override
   void initState() {
@@ -36,6 +42,11 @@ class _ThanhVienScreenState extends State<ThanhVienScreen> with RouteAware {
       realtimeClient: AppDependencies.instance.realtimeClient,
     )..loadMemberList();
     _cubit.startRealtime();
+    _loadLocations();
+    _refreshTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _loadLocations(),
+    );
   }
 
   @override
@@ -54,13 +65,39 @@ class _ThanhVienScreenState extends State<ThanhVienScreen> with RouteAware {
   @override
   void dispose() {
     appRouteObserver.unsubscribe(this);
+    _refreshTimer?.cancel();
     _cubit.dispose();
     super.dispose();
   }
 
   @override
   void didPopNext() {
-    _cubit.loadMemberList(showLoader: false);
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    await Future.wait([
+      _cubit.loadMemberList(showLoader: false),
+      _loadLocations(),
+    ]);
+  }
+
+  /// Vị trí và vùng an toàn dùng để hiện trạng thái thật trên từng thẻ.
+  Future<void> _loadLocations() async {
+    final deps = AppDependencies.instance;
+    try {
+      final (locations, _) = await (
+        deps.getFamilyLocationsUseCase(),
+        deps.safeZoneService.initialize(),
+      ).wait;
+      if (mounted) {
+        setState(() {
+          _locations = {for (final item in locations) item.uid: item};
+        });
+      }
+    } catch (_) {
+      // Giữ dữ liệu cũ; lần làm mới sau sẽ thử lại.
+    }
   }
 
   @override
@@ -71,8 +108,14 @@ class _ThanhVienScreenState extends State<ThanhVienScreen> with RouteAware {
         final state = _cubit.state;
         final members = state.relationships
             .where((item) => item.processing != 'huy')
-            .map(_MemberItem.fromRelationship)
+            .map(
+              (item) => MemberManagementMember.fromRelationship(
+                item,
+                _locations[item.relationId],
+              ),
+            )
             .toList();
+        final visibleMembers = filterMemberManagementMembers(members, _query);
 
         return Scaffold(
           backgroundColor: const Color(0xFFF0F8F7),
@@ -86,10 +129,7 @@ class _ThanhVienScreenState extends State<ThanhVienScreen> with RouteAware {
                     padding: const EdgeInsets.fromLTRB(24, 13, 24, 24),
                     children: [
                       _SearchField(
-                        onTap: () => Navigator.pushNamed(
-                          context,
-                          AppRoutes.memberSelection,
-                        ),
+                        onChanged: (value) => setState(() => _query = value),
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -120,8 +160,12 @@ class _ThanhVienScreenState extends State<ThanhVienScreen> with RouteAware {
                         const _InlineMessageCard(
                           message: 'Chưa có thành viên nào trong gia đình.',
                         )
+                      else if (visibleMembers.isEmpty)
+                        _InlineMessageCard(
+                          message: 'Không tìm thấy thành viên "$_query".',
+                        )
                       else
-                        ...members.expand(
+                        ...visibleMembers.expand(
                           (member) => [
                             _MemberCard(
                               member: member,
@@ -129,14 +173,14 @@ class _ThanhVienScreenState extends State<ThanhVienScreen> with RouteAware {
                                 await Navigator.of(context).push(
                                   MaterialPageRoute<void>(
                                     builder: (_) => MemberDetailFigmaScreen(
-                                      member: member.member,
+                                      member: member,
                                     ),
                                   ),
                                 );
                                 if (!mounted) {
                                   return;
                                 }
-                                await _cubit.loadMemberList();
+                                await _refresh();
                               },
                             ),
                             const SizedBox(height: 14),
@@ -161,59 +205,42 @@ class _TopAppBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppBackHeaderBar(
       title: 'Danh sách thành viên',
-      titleFontSize: 20,
-      trailing: Padding(
-        padding: const EdgeInsets.only(right: 6),
-        child: InkWell(
-          onTap: () => Navigator.pushNamed(context, AppRoutes.addMember),
-          borderRadius: BorderRadius.circular(999),
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: Color(0xFF2DBCC2),
-            ),
-            child: const Icon(Icons.add, color: Colors.white, size: 24),
-          ),
-        ),
+      trailing: AppHeaderAction(
+        icon: Icons.add_rounded,
+        tooltip: 'Thêm thành viên',
+        onTap: () => Navigator.pushNamed(context, AppRoutes.addMember),
       ),
-      trailingAreaWidth: 52,
     );
   }
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.onTap});
+  const _SearchField({required this.onChanged});
 
-  final VoidCallback onTap;
+  final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xFFE3E9E9),
-      borderRadius: BorderRadius.circular(32),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(32),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
-          child: Row(
-            children: [
-              const Icon(Icons.search, size: 20, color: Color(0xFF6B7280)),
-              const SizedBox(width: 10),
-              Text(
-                'Tìm kiếm thành viên',
-                style: GoogleFonts.beVietnamPro(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w400,
-                  color: const Color(0xFF6B7280),
-                  height: 1,
-                ),
-              ),
-            ],
-          ),
+    final style = GoogleFonts.beVietnamPro(
+      fontSize: 16,
+      fontWeight: FontWeight.w400,
+      color: const Color(0xFF171D1D),
+    );
+    return TextField(
+      onChanged: onChanged,
+      style: style,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: Colors.white,
+        prefixIcon: const Icon(
+          Icons.search,
+          size: 20,
+          color: Color(0xFF6B7280),
         ),
+        hintText: 'Tìm kiếm thành viên',
+        hintStyle: style.copyWith(color: const Color(0xFF6B7280)),
+        contentPadding: const EdgeInsets.symmetric(vertical: 16),
       ),
     );
   }
@@ -222,11 +249,28 @@ class _SearchField extends StatelessWidget {
 class _MemberCard extends StatelessWidget {
   const _MemberCard({required this.member, required this.onTap});
 
-  final _MemberItem member;
+  final MemberManagementMember member;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final (badgeColor, dotColor, badgeTextColor) = switch (member.zone.state) {
+      MemberZoneState.inside => (
+        const Color(0xFFECFDF5),
+        const Color(0xFF10B981),
+        const Color(0xFF047857),
+      ),
+      MemberZoneState.outside => (
+        const Color(0xFFFEF2F2),
+        const Color(0xFFEF4444),
+        const Color(0xFFB91C1C),
+      ),
+      _ => (
+        const Color(0xFFF1F5F9),
+        const Color(0xFF94A3B8),
+        const Color(0xFF475569),
+      ),
+    };
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(32),
@@ -251,7 +295,7 @@ class _MemberCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _Avatar(avatarUrl: member.member.avatarUrl),
+                  _Avatar(avatarUrl: member.avatarUrl),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -266,8 +310,8 @@ class _MemberCard extends StatelessWidget {
                               height: 28 / 18,
                             );
                             final displayName = _resolveMemberTitle(
-                              fullName: member.member.name,
-                              relation: member.member.relation,
+                              fullName: member.name,
+                              relation: member.relation,
                               maxWidth: constraints.maxWidth,
                               textStyle: nameStyle,
                               textDirection: Directionality.of(context),
@@ -285,14 +329,16 @@ class _MemberCard extends StatelessWidget {
                         Row(
                           children: [
                             Icon(
-                              _resolveStatusIcon(member.member.status),
+                              member.invitationPending
+                                  ? Icons.hourglass_empty_rounded
+                                  : Icons.schedule_rounded,
                               size: 14,
                               color: const Color(0xFF3C4949),
                             ),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                member.member.status,
+                                member.status,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.beVietnamPro(
@@ -314,14 +360,16 @@ class _MemberCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Icon(
-                            Icons.battery_full,
+                          Icon(
+                            member.location?.batteryLevel == null
+                                ? Icons.battery_unknown_rounded
+                                : Icons.battery_std_rounded,
                             size: 15,
-                            color: Color(0xFF3C4949),
+                            color: const Color(0xFF3C4949),
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            '${member.member.batteryPercent}%',
+                            batteryLabelFor(member.location?.batteryLevel),
                             style: GoogleFonts.beVietnamPro(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -357,7 +405,7 @@ class _MemberCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            member.member.address,
+                            member.address,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.beVietnamPro(
                               fontSize: 12,
@@ -377,7 +425,7 @@ class _MemberCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
+                      color: badgeColor,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Row(
@@ -386,18 +434,18 @@ class _MemberCard extends StatelessWidget {
                         Container(
                           width: 6,
                           height: 6,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF10B981),
+                          decoration: BoxDecoration(
+                            color: dotColor,
                             shape: BoxShape.circle,
                           ),
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'Vùng An Toàn',
+                          member.zone.label,
                           style: GoogleFonts.beVietnamPro(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF047857),
+                            color: badgeTextColor,
                             height: 1.5,
                           ),
                         ),
@@ -413,20 +461,6 @@ class _MemberCard extends StatelessWidget {
     );
   }
 
-  IconData _resolveStatusIcon(String status) {
-    final lower = status.toLowerCase();
-    if (lower.contains('truong')) {
-      return Icons.school_outlined;
-    }
-    if (lower.contains('nha')) {
-      return Icons.home_outlined;
-    }
-    if (lower.contains('dao')) {
-      return Icons.park_outlined;
-    }
-    return Icons.work_outline;
-  }
-
   String _resolveMemberTitle({
     required String fullName,
     required String relation,
@@ -434,7 +468,7 @@ class _MemberCard extends StatelessWidget {
     required TextStyle textStyle,
     required TextDirection textDirection,
   }) {
-    final relationLabel = _displayRelation(relation);
+    final relationLabel = MemberTrackingLoader.relationLabel(relation);
     final fullLabel = '$fullName ($relationLabel)';
     if (_fitsInOneLine(
       text: fullLabel,
@@ -476,58 +510,6 @@ class _MemberCard extends StatelessWidget {
     }
 
     return parts.last;
-  }
-
-  String _displayRelation(String relation) {
-    final trimmed = relation.trim();
-    if (!trimmed.contains('_')) {
-      return trimmed;
-    }
-
-    final parts = trimmed
-        .split('_')
-        .map((item) => item.trim())
-        .where((item) => item.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) {
-      return trimmed;
-    }
-
-    return _normalizeRelationToken(parts.last);
-  }
-
-  String _normalizeRelationToken(String token) {
-    switch (token.toLowerCase()) {
-      case 'cha':
-        return 'Cha';
-      case 'bo':
-        return 'Bố';
-      case 'me':
-        return 'Mẹ';
-      case 'con':
-        return 'Con';
-      case 'ong':
-        return 'Ông';
-      case 'ba':
-        return 'Bà';
-      case 'vo':
-        return 'Vợ';
-      case 'chong':
-        return 'Chồng';
-      case 'anh':
-        return 'Anh';
-      case 'chi':
-        return 'Chị';
-      case 'em':
-        return 'Em';
-      case 'chau':
-        return 'Cháu';
-      default:
-        if (token.isEmpty) {
-          return 'Người thân';
-        }
-        return '${token[0].toUpperCase()}${token.substring(1)}';
-    }
   }
 }
 
@@ -573,7 +555,7 @@ class _Avatar extends StatelessWidget {
             width: 16,
             height: 16,
             decoration: BoxDecoration(
-              color: const Color(0xFF01ADB2),
+              color: const Color(0xFF00ACB2),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2),
             ),
@@ -581,135 +563,6 @@ class _Avatar extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-class _MemberItem {
-  const _MemberItem({required this.member});
-
-  final MemberManagementMember member;
-
-  factory _MemberItem.fromRelationship(Relationship relationship) {
-    final user = relationship.relationUser;
-    final relation = relationship.relationType.trim().isEmpty
-        ? 'Người thân'
-        : relationship.relationType;
-
-    return _MemberItem(
-      member: MemberManagementMember(
-        id: relationship.relationId,
-        name: _resolveName(user?.name, user?.email),
-        relation: relation,
-        role: _resolveRole(user?.birthday),
-        status: _resolveStatus(relationship.processing),
-        address: _resolveAddress(user?.address, user?.phone, user?.email),
-        phoneNumber: user?.phone ?? '',
-        email: user?.email ?? '',
-        avatarUrl: user?.avata ?? '',
-        batteryPercent: 0,
-        deviceName: 'Chưa cập nhật',
-        lastActive: _resolveLastActive(relationship.createdAt),
-        relationshipId: relationship.id,
-        invitationPending: relationship.processing == 'chuachapnhan',
-      ),
-    );
-  }
-
-  static String _resolveName(String? name, String? email) {
-    final trimmedName = name?.trim() ?? '';
-    if (trimmedName.isNotEmpty) {
-      return trimmedName;
-    }
-
-    final trimmedEmail = email?.trim() ?? '';
-    if (trimmedEmail.isNotEmpty) {
-      return trimmedEmail;
-    }
-
-    return 'Thành viên';
-  }
-
-  static String _resolveAddress(String? address, String? phone, String? email) {
-    final trimmedAddress = address?.trim() ?? '';
-    if (trimmedAddress.isNotEmpty) {
-      return trimmedAddress;
-    }
-
-    final trimmedPhone = phone?.trim() ?? '';
-    if (trimmedPhone.isNotEmpty) {
-      return trimmedPhone;
-    }
-
-    final trimmedEmail = email?.trim() ?? '';
-    if (trimmedEmail.isNotEmpty) {
-      return trimmedEmail;
-    }
-
-    return 'Chưa cập nhật';
-  }
-
-  static MemberRole _resolveRole(String? birthday) {
-    final age = _calculateAge(birthday);
-    if (age != null) {
-      if (age < 16) {
-        return MemberRole.child;
-      }
-      if (age >= 60) {
-        return MemberRole.senior;
-      }
-    }
-    return MemberRole.adult;
-  }
-
-  static int? _calculateAge(String? birthday) {
-    if (birthday == null || birthday.trim().isEmpty) {
-      return null;
-    }
-
-    final birthDate = DateTime.tryParse(birthday);
-    if (birthDate == null) {
-      return null;
-    }
-
-    final today = DateTime.now();
-    var age = today.year - birthDate.year;
-    if (today.month < birthDate.month ||
-        (today.month == birthDate.month && today.day < birthDate.day)) {
-      age--;
-    }
-
-    return age;
-  }
-
-  static String _resolveStatus(String processing) {
-    switch (processing) {
-      case 'chuachapnhan':
-        return 'Chờ xác nhận';
-      case 'xacnhan':
-        return 'Đã kết nối';
-      case 'huy':
-        return 'Đã hủy';
-      default:
-        return 'Chưa cập nhật';
-    }
-  }
-
-  static String _resolveLastActive(DateTime? createdAt) {
-    if (createdAt == null) {
-      return 'Chưa cập nhật';
-    }
-
-    final difference = DateTime.now().difference(createdAt);
-    if (difference.inMinutes < 1) {
-      return 'Vừa xong';
-    }
-    if (difference.inHours < 1) {
-      return '${difference.inMinutes} phút trước';
-    }
-    if (difference.inDays < 1) {
-      return '${difference.inHours} giờ trước';
-    }
-    return '${difference.inDays} ngày trước';
   }
 }
 

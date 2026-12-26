@@ -102,7 +102,7 @@ class _KidTimeScreenState extends State<KidTimeScreen> {
                 const KidProgressLine(
                   progress: 0.65,
                   backgroundColor: Color(0xFFEFF5F4),
-                  foregroundColor: Color(0xFF01ADB2),
+                  foregroundColor: Color(0xFF00ACB2),
                   height: 8,
                 ),
               ],
@@ -157,11 +157,11 @@ class _KidTimeScreenState extends State<KidTimeScreen> {
                 const KidUsageCategoryRow(
                   icon: Icons.sports_esports_outlined,
                   iconBackground: Color(0x1A01ADB2),
-                  iconColor: Color(0xFF01ADB2),
+                  iconColor: Color(0xFF00ACB2),
                   label: 'Trò chơi',
                   value: '1h 50m',
                   progress: 0.80,
-                  progressColor: Color(0xFF01ADB2),
+                  progressColor: Color(0xFF00ACB2),
                 ),
                 const SizedBox(height: 24),
                 const KidUsageCategoryRow(
@@ -209,7 +209,7 @@ class _KidTimeScreenState extends State<KidTimeScreen> {
                 const SizedBox(height: 16),
                 KidFilledPillButton(
                   label: 'Chỉnh sửa giới hạn',
-                  backgroundColor: const Color(0xFF01ADB2),
+                  backgroundColor: const Color(0xFF00ACB2),
                   foregroundColor: Colors.white,
                   onTap: () =>
                       pushKidScreen(context, const KidAutomationScreen()),
@@ -292,7 +292,7 @@ class _WeeklyUsageChartPainter extends CustomPainter {
     final segmentWidth = size.width / labels.length;
 
     final trackPaint = Paint()..color = const Color(0xFFEFF5F4);
-    final barPaint = Paint()..color = const Color(0xFF01ADB2);
+    final barPaint = Paint()..color = const Color(0xFF00ACB2);
     final lightBarPaint = Paint()..color = const Color(0x3301ADB2);
     final linePaint = Paint()
       ..color = const Color(0x9917D4DC)
@@ -338,7 +338,7 @@ class _WeeklyUsageChartPainter extends CustomPainter {
           style: kidTextStyle(
             size: 10,
             weight: FontWeight.w700,
-            color: i == 4 ? const Color(0xFF01ADB2) : const Color(0xFF3C4949),
+            color: i == 4 ? const Color(0xFF00ACB2) : const Color(0xFF3C4949),
             height: 15 / 10,
           ),
         ),

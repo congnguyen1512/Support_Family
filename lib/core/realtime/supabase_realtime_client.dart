@@ -57,7 +57,7 @@ class SupabaseRealtimeClient {
   }) async {
     final session = await _authLocalDataSource.getSavedSession();
     final uid = session?.userId.trim() ?? '';
-    final accessToken = session?.accessToken.trim() ?? '';
+    final accessToken = await _authLocalDataSource.getAccessToken() ?? '';
     if (uid.isEmpty || accessToken.isEmpty) {
       return null;
     }

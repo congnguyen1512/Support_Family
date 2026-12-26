@@ -25,6 +25,17 @@ export const createHealthLogSchema = z.object({
   completed_at: z.string().trim().nullable().optional(),
 });
 
+export const monthQuerySchema = z.object({
+  member_uid: z.string().uuid().optional(),
+  year: z.coerce.number().int().min(2020).max(2100),
+  month: z.coerce.number().int().min(1).max(12),
+});
+
+export const completeReminderSchema = z.object({
+  source: z.enum(['reminder', 'kid_reminder']),
+  id: z.number().int().positive(),
+});
+
 export const updateHealthLogSchema = z.object({
   title: z.string().trim().min(1).optional(),
   category: healthCategorySchema.optional(),

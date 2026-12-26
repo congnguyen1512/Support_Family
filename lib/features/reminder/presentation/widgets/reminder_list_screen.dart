@@ -178,14 +178,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
     final hPad = ResponsiveHelper.horizontalPadding(context);
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFF0FFF8), Colors.white],
-          ),
-        ),
+      body: SizedBox.expand(
         child: SafeArea(
           bottom: false,
           child: RefreshIndicator(
@@ -198,20 +191,6 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
                 children: [
                   const AppBackHeaderBar(title: 'Lịch nhắc đã tạo'),
                   _buildMemberCard(hPad),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 0),
-                    child: Text(
-                      'Lịch nhắc đã tạo',
-                      style: TextStyle(
-                        color: const Color(0xFF0C1D1A),
-                        fontSize: ResponsiveHelper.sp(context, 24),
-                        fontFamily: 'Lexend',
-                        fontWeight: FontWeight.w700,
-                        height: 1.33,
-                        letterSpacing: -0.6,
-                      ),
-                    ),
-                  ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 24),
                     child: _buildBodyContent(),
@@ -247,7 +226,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
                 'Lỗi tải lịch nhắc: $_errorMessage',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   color: Color(0xFF64748B),
                   fontSize: 14,
                 ),
@@ -297,7 +276,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
                 Text(
                   'Chưa có lịch nhắc nào',
                   style: TextStyle(
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontSize: ResponsiveHelper.sp(context, 16),
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF0C1D1A),
@@ -308,7 +287,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
                   'Tạo lịch nhắc để ứng dụng tự động nhắc nhở $_memberName đúng giờ.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontSize: ResponsiveHelper.sp(context, 13),
                     fontWeight: FontWeight.w400,
                     color: const Color(0xFF64748B),
@@ -409,7 +388,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
                     style: TextStyle(
                       color: const Color(0xFF0F172A),
                       fontSize: ResponsiveHelper.sp(context, 18),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w700,
                       height: 1.56,
                     ),
@@ -427,7 +406,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
                         style: TextStyle(
                           color: const Color(0xFF00ACB2),
                           fontSize: ResponsiveHelper.sp(context, 14),
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontWeight: FontWeight.w500,
                           height: 1.43,
                         ),
@@ -453,29 +432,8 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
                       style: TextStyle(
                         color: const Color(0xFF94A3B8),
                         fontSize: ResponsiveHelper.sp(context, 12),
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontWeight: FontWeight.w400,
-                        height: 1.33,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.battery_charging_full_rounded,
-                      size: 12,
-                      color: Color(0xFF64748B),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '85%',
-                      style: TextStyle(
-                        color: const Color(0xFF64748B),
-                        fontSize: ResponsiveHelper.sp(context, 12),
-                        fontFamily: 'Lexend',
-                        fontWeight: FontWeight.w700,
                         height: 1.33,
                       ),
                     ),
@@ -537,7 +495,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
                     style: TextStyle(
                       color: const Color(0xFF0C1D1A),
                       fontSize: ResponsiveHelper.sp(context, 16),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w700,
                       height: 1.50,
                     ),
@@ -548,7 +506,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
                     style: TextStyle(
                       color: const Color(0xFF64748B),
                       fontSize: ResponsiveHelper.sp(context, 14),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w400,
                       height: 1.43,
                     ),
@@ -620,7 +578,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
         label: const Text(
           'Thêm nhắc nhở mới',
           style: TextStyle(
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
             fontWeight: FontWeight.w600,
             fontSize: 16,
           ),
@@ -652,7 +610,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
             Text(
               reminder.title,
               style: const TextStyle(
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
                 color: Color(0xFF0C1D1A),
@@ -667,7 +625,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
               title: const Text(
                 'Chỉnh sửa lịch nhắc',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -690,7 +648,7 @@ class _ReminderListScreenState extends State<ReminderListScreen> {
               title: const Text(
                 'Xóa lịch nhắc',
                 style: TextStyle(
-                  fontFamily: 'Lexend',
+                  fontFamily: 'BeVietnamPro',
                   fontWeight: FontWeight.w500,
                   color: Color(0xFFEF4444),
                 ),

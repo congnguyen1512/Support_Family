@@ -4,11 +4,41 @@ import {
   createReminderSchema,
   updateReminderSchema,
   bulkDeleteRemindersSchema,
+  uploadVoiceSchema,
 } from './reminders.validation';
 
 const remindersService = new RemindersService();
 
 export class RemindersController {
+  async uploadVoice(req: Request, res: Response) {
+    try {
+      const parsed = uploadVoiceSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: 'Bản ghi âm không hợp lệ' });
+      }
+      const data = await remindersService.uploadVoice(
+        req.userId!,
+        parsed.data.base64Data,
+      );
+      return res.status(201).json({ data });
+    } catch (error: any) {
+      return res
+        .status(400)
+        .json({ message: error.message || 'Không tải lên được bản ghi âm' });
+    }
+  }
+
+  async voice(req: Request, res: Response) {
+    try {
+      const data = await remindersService.voiceUrl(req.userId!, Number(req.params.id));
+      return res.json({ data });
+    } catch (error: any) {
+      return res
+        .status(400)
+        .json({ message: error.message || 'Không mở được bản ghi âm' });
+    }
+  }
+
   async list(req: Request, res: Response) {
     try {
       const memberUid = req.query.member_uid ? String(req.query.member_uid).trim() : undefined;

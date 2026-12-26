@@ -2,7 +2,7 @@
 
 import 'package:family_guard/core/constants/app_routes.dart';
 import 'package:family_guard/core/di/app_dependencies.dart';
-import 'package:family_guard/core/widgets/buttons/app_back_button.dart';
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/core/routes/app_route_observer.dart';
 import 'package:family_guard/core/widgets/app_flow_bottom_nav.dart';
 import 'package:family_guard/features/notification/domain/entities/app_notification.dart';
@@ -150,10 +150,15 @@ class _NotificationScreenState extends State<NotificationScreen>
           children: [
             Column(
               children: [
-                _Header(
-                  settingsRouteName: widget.settingsRouteName,
-                  showBackButton: !widget.showBottomNav,
-                  onBack: () => Navigator.maybePop(context),
+                AppBackHeaderBar(
+                  title: 'Thông báo',
+                  showLeading: !widget.showBottomNav,
+                  trailing: AppHeaderAction(
+                    icon: Icons.settings_outlined,
+                    tooltip: 'Cài đặt',
+                    onTap: () =>
+                        Navigator.pushNamed(context, widget.settingsRouteName),
+                  ),
                 ),
                 const SizedBox(height: 10),
                 _FilterBar(
@@ -231,7 +236,14 @@ class _NotificationScreenState extends State<NotificationScreen>
       ];
     }
 
+    String? currentDay;
     for (final notification in filtered) {
+      final day = _dayLabel(notification.createdAt);
+      if (day != currentDay) {
+        if (currentDay != null) items.add(const SizedBox(height: 16));
+        items.add(_DateDivider(label: day));
+        currentDay = day;
+      }
       final isActionable = _isActionableNotification(notification);
       final isFallAlert = _isFallAlertNotification(notification);
       items.add(const SizedBox(height: 12));
@@ -263,6 +275,20 @@ class _NotificationScreenState extends State<NotificationScreen>
     return items;
   }
 
+  String _dayLabel(DateTime? value) {
+    if (value == null) return 'Hôm nay';
+    final local = value.toLocal();
+    final now = DateTime.now();
+    final days = DateTime.utc(now.year, now.month, now.day)
+        .difference(DateTime.utc(local.year, local.month, local.day))
+        .inDays;
+    if (days <= 0) return 'Hôm nay';
+    if (days == 1) return 'Hôm qua';
+    final day = local.day.toString().padLeft(2, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    return local.year == now.year ? '$day/$month' : '$day/$month/${local.year}';
+  }
+
   bool _isActionableNotification(AppNotification notification) {
     return notification.processing == 'dagui';
   }
@@ -270,8 +296,13 @@ class _NotificationScreenState extends State<NotificationScreen>
   bool _isFallAlertNotification(AppNotification notification) {
     final title = notification.title.toLowerCase();
     final content = notification.content.toLowerCase();
-    return title.contains('té ngã') || content.contains('té ngã');
+    return title.contains('té ngã') ||
+        content.contains('té ngã') ||
+        _isSosNotification(notification);
   }
+
+  bool _isSosNotification(AppNotification notification) =>
+      notification.title.startsWith('SOS');
 
   Future<void> _openFallAlertMap(int notificationId) async {
     AppNotification? notification;
@@ -291,6 +322,9 @@ class _NotificationScreenState extends State<NotificationScreen>
         builder: (_) => SeniorFallAlertMapScreen(
           fallLatitude: notification?.fallLatitude,
           fallLongitude: notification?.fallLongitude,
+          statusText: notification != null && _isSosNotification(notification)
+              ? 'SOS khẩn cấp'
+              : 'Phát hiện té ngã',
           seniorLabel: notification == null
               ? null
               : ((notification.senderName ?? '').trim().isNotEmpty
@@ -358,71 +392,12 @@ class _NotificationScreenState extends State<NotificationScreen>
 
   List<Widget> _buildNotificationItems(BuildContext context) {
     return [
-      const _DateDivider(label: 'Hôm nay'),
       ..._buildApiNotificationItems(),
     ];
   }
 }
 
 enum _NotificationFilter { all, emergency, activity, mood }
-
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.settingsRouteName,
-    this.showBackButton = false,
-    this.onBack,
-  });
-
-  final String settingsRouteName;
-  final bool showBackButton;
-  final VoidCallback? onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 92,
-      padding: const EdgeInsets.fromLTRB(24, 8, 20, 16),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF0F8F7),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(20),
-          bottomRight: Radius.circular(20),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          if (showBackButton) ...[
-            AppBackButton(
-              onPressed: onBack,
-            ),
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            child: Text(
-              'Thông báo',
-              style: GoogleFonts.inter(
-                color: const Color(0xFF0F172A),
-                fontSize: 30,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.75,
-                height: 1,
-              ),
-            ),
-          ),
-          IconButton(
-            onPressed: () => Navigator.pushNamed(context, settingsRouteName),
-            icon: const Icon(
-              Icons.settings,
-              color: Color(0xFF334155),
-              size: 22,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _FilterBar extends StatelessWidget {
   const _FilterBar({required this.selectedFilter, required this.onSelected});
@@ -437,9 +412,9 @@ class _FilterBar extends StatelessWidget {
         label: 'Tất cả',
         icon: Icons.check,
         filter: _NotificationFilter.all,
-        activeColor: Color(0xFF17E8E8),
-        borderColor: Color(0xFF17E8E8),
-        iconColor: Color(0xFF0F172A),
+        activeColor: Color(0xFF00ACB2),
+        borderColor: Color(0xFF00ACB2),
+        iconColor: Color(0xFF00ACB2),
       ),
       _FilterItem(
         label: 'Khẩn cấp',
@@ -458,7 +433,7 @@ class _FilterBar extends StatelessWidget {
         iconColor: Color(0xFF64748B),
       ),
       _FilterItem(
-        label: 'Mood',
+        label: 'Cảm xúc',
         icon: Icons.sentiment_satisfied_alt_outlined,
         filter: _NotificationFilter.mood,
         activeColor: Color(0xFFFEFCE8),
@@ -503,12 +478,22 @@ class _FilterBar extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(filter.icon, size: 18, color: filter.iconColor),
+                    Icon(
+                      filter.icon,
+                      size: 18,
+                      color: isActive && filter.filter == _NotificationFilter.all
+                          ? Colors.white
+                          : filter.iconColor,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       filter.label,
-                      style: GoogleFonts.inter(
-                        color: const Color(0xFF334155),
+                      style: GoogleFonts.beVietnamPro(
+                        color:
+                            isActive &&
+                                filter.filter == _NotificationFilter.all
+                            ? Colors.white
+                            : const Color(0xFF334155),
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -556,7 +541,7 @@ class _DateDivider extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             label.toUpperCase(),
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF94A3B8),
               fontSize: 12,
               fontWeight: FontWeight.w500,
@@ -581,7 +566,7 @@ class _EmergencyCard extends StatelessWidget {
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         color: const Color(0xFFFEF2F2),
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0xFFFEE2E2)),
         boxShadow: const [
           BoxShadow(
@@ -600,7 +585,7 @@ class _EmergencyCard extends StatelessWidget {
               width: 10,
               height: 10,
               decoration: BoxDecoration(
-                color: const Color(0xFF17E8E8),
+                color: const Color(0xFF00ACB2),
                 shape: BoxShape.circle,
                 boxShadow: const [
                   BoxShadow(color: Color(0x9917E8E8), blurRadius: 8),
@@ -636,7 +621,7 @@ class _EmergencyCard extends StatelessWidget {
                             'Phát hiện té ngã',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.beVietnamPro(
                               color: const Color(0xFFEF4444),
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
@@ -646,7 +631,7 @@ class _EmergencyCard extends StatelessWidget {
                         const SizedBox(width: 12),
                         Text(
                           '10:32 AM',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.beVietnamPro(
                             color: const Color(0xFF64748B),
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
@@ -657,7 +642,7 @@ class _EmergencyCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       'Camera phòng khách phát hiện có\nngười ngã ở phòng khách.',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF475569),
                         fontSize: 14,
                         fontWeight: FontWeight.w400,
@@ -680,7 +665,7 @@ class _EmergencyCard extends StatelessWidget {
                               alignment: Alignment.center,
                               child: Text(
                                 'Chi tiết',
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.beVietnamPro(
                                   color: Colors.white,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -703,7 +688,7 @@ class _EmergencyCard extends StatelessWidget {
                             alignment: Alignment.center,
                             child: Text(
                               'Bỏ qua',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.beVietnamPro(
                                 color: const Color(0xFF334155),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -735,7 +720,7 @@ class _WarningCard extends StatelessWidget {
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         color: const Color(0xFFFEF2F2),
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0xFFFEE2E2)),
         boxShadow: const [
           BoxShadow(
@@ -774,7 +759,7 @@ class _WarningCard extends StatelessWidget {
                         'Cảnh báo',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFFEF4444),
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -784,7 +769,7 @@ class _WarningCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Text(
                       '2:10 PM',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF64748B),
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -795,7 +780,7 @@ class _WarningCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'Xôi đã phát đi cảnh báo khẩn cấp. Hãy\nkiểm tra ngay!!!',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF475569),
                     fontSize: 14,
                     height: 1.45,
@@ -809,7 +794,7 @@ class _WarningCard extends StatelessWidget {
                     children: [
                       Text(
                         'Kiểm tra',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFFEF4444),
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -853,7 +838,7 @@ class _SeniorFallMapCard extends StatelessWidget {
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         color: const Color(0xFFFFF5F5),
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0xFFFECACA)),
         boxShadow: const [
           BoxShadow(
@@ -892,7 +877,7 @@ class _SeniorFallMapCard extends StatelessWidget {
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFFDC2626),
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -911,7 +896,7 @@ class _SeniorFallMapCard extends StatelessWidget {
                       ),
                       child: Text(
                         timeLabel,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFFB91C1C),
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -923,7 +908,7 @@ class _SeniorFallMapCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   content,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF7F1D1D),
                     fontSize: 14,
                     height: 1.45,
@@ -947,7 +932,7 @@ class _SeniorFallMapCard extends StatelessWidget {
                       children: [
                         Text(
                           'Xem vị trí',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.beVietnamPro(
                             color: Colors.white,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -981,7 +966,7 @@ class _SafeZoneCard extends StatelessWidget {
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0xFFF1F5F9)),
         boxShadow: const [
           BoxShadow(
@@ -1000,7 +985,7 @@ class _SafeZoneCard extends StatelessWidget {
               width: 10,
               height: 10,
               decoration: BoxDecoration(
-                color: const Color(0xFF17E8E8),
+                color: const Color(0xFF00ACB2),
                 shape: BoxShape.circle,
                 boxShadow: const [
                   BoxShadow(color: Color(0x9917E8E8), blurRadius: 8),
@@ -1020,7 +1005,7 @@ class _SafeZoneCard extends StatelessWidget {
                 ),
                 child: const Icon(
                   Icons.location_on_outlined,
-                  color: Color(0xFF00ACB1),
+                  color: Color(0xFF00ACB2),
                 ),
               ),
               const SizedBox(width: 16),
@@ -1036,7 +1021,7 @@ class _SafeZoneCard extends StatelessWidget {
                             'Rời khỏi khu vực an toàn',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.beVietnamPro(
                               color: const Color(0xFF0F172A),
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
@@ -1046,7 +1031,7 @@ class _SafeZoneCard extends StatelessWidget {
                         const SizedBox(width: 12),
                         Text(
                           '11:45 AM',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.beVietnamPro(
                             color: const Color(0xFF64748B),
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
@@ -1057,7 +1042,7 @@ class _SafeZoneCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       'Xôi đã rời khỏi khu vực an toàn "Trường\nhọc".\nHiện đang di chuyển với tốc độ 15 km/\ngiờ.',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF475569),
                         fontSize: 14,
                         height: 1.45,
@@ -1093,7 +1078,7 @@ class _SafeZoneCard extends StatelessWidget {
                               ),
                               child: Text(
                                 'Xem vị trí',
-                                style: GoogleFonts.inter(
+                                style: GoogleFonts.beVietnamPro(
                                   color: const Color(0xFF0F172A),
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -1126,7 +1111,7 @@ class _MoodCard extends StatelessWidget {
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         color: const Color(0xFFFEFCE8),
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0xFFFEF9C3)),
         boxShadow: const [
           BoxShadow(
@@ -1164,7 +1149,7 @@ class _MoodCard extends StatelessWidget {
                         'Thông báo tâm trạng',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFF0F172A),
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -1174,7 +1159,7 @@ class _MoodCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Text(
                       '2:10 PM',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF64748B),
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -1185,7 +1170,7 @@ class _MoodCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'Xôi cho biết anh cảm thấy "lo lắng" suốt\n3 ngày liên tiếp.',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF475569),
                     fontSize: 14,
                     height: 1.45,
@@ -1199,7 +1184,7 @@ class _MoodCard extends StatelessWidget {
                     children: [
                       Text(
                         'Kiểm tra',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFFA16207),
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -1232,7 +1217,7 @@ class _OlderNotificationCard extends StatelessWidget {
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0xFFF1F5F9)),
         boxShadow: const [
           BoxShadow(
@@ -1270,7 +1255,7 @@ class _OlderNotificationCard extends StatelessWidget {
                         'Pin yếu',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFF0F172A),
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -1280,7 +1265,7 @@ class _OlderNotificationCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Text(
                       'Hôm qua',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF64748B),
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -1291,7 +1276,7 @@ class _OlderNotificationCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'Pin điện thoại của Xôi còn dưới 15%.',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF475569),
                     fontSize: 14,
                     height: 1.45,
@@ -1329,7 +1314,7 @@ class _ApiMemberConfirmationCard extends StatelessWidget {
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         color: const Color(0xFFF0FDFB),
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0xFFCCFBF1)),
         boxShadow: const [
           BoxShadow(
@@ -1367,7 +1352,7 @@ class _ApiMemberConfirmationCard extends StatelessWidget {
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFF0F172A),
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -1377,7 +1362,7 @@ class _ApiMemberConfirmationCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Text(
                       timeLabel,
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF64748B),
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -1388,7 +1373,7 @@ class _ApiMemberConfirmationCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   content,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF475569),
                     fontSize: 14,
                     height: 1.45,
@@ -1411,7 +1396,7 @@ class _ApiMemberConfirmationCard extends StatelessWidget {
                             alignment: Alignment.center,
                             child: Text(
                               'Xác nhận',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.beVietnamPro(
                                 color: Colors.white,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -1437,7 +1422,7 @@ class _ApiMemberConfirmationCard extends StatelessWidget {
                             alignment: Alignment.center,
                             child: Text(
                               'Hủy',
-                              style: GoogleFonts.inter(
+                              style: GoogleFonts.beVietnamPro(
                                 color: const Color(0xFF334155),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -1481,7 +1466,7 @@ class _MemberConfirmationCard extends StatelessWidget {
       padding: const EdgeInsets.all(21),
       decoration: BoxDecoration(
         color: const Color(0xFFF0FDFB),
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0xFFCCFBF1)),
         boxShadow: const [
           BoxShadow(
@@ -1519,7 +1504,7 @@ class _MemberConfirmationCard extends StatelessWidget {
                         'Xác nhận người thân',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFF0F172A),
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -1529,7 +1514,7 @@ class _MemberConfirmationCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Text(
                       'Vừa xong',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.beVietnamPro(
                         color: const Color(0xFF64748B),
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -1540,7 +1525,7 @@ class _MemberConfirmationCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'Nguyễn Thị Loan(Mẹ) vừa gửi yêu cầu tham gia nhóm gia đình để chia sẻ vị trí và trạng thái an toàn.',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF475569),
                     fontSize: 14,
                     height: 1.45,
@@ -1562,7 +1547,7 @@ class _MemberConfirmationCard extends StatelessWidget {
                           alignment: Alignment.center,
                           child: Text(
                             'Xác nhận',
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.beVietnamPro(
                               color: Colors.white,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -1586,7 +1571,7 @@ class _MemberConfirmationCard extends StatelessWidget {
                           alignment: Alignment.center,
                           child: Text(
                             'Hủy',
-                            style: GoogleFonts.inter(
+                            style: GoogleFonts.beVietnamPro(
                               color: const Color(0xFF334155),
                               fontSize: 12,
                               fontWeight: FontWeight.w600,

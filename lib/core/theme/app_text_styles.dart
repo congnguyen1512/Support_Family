@@ -21,21 +21,21 @@ class AppTextStyles {
         height: 1.2,
       );
 
-  static TextStyle label() => GoogleFonts.publicSans(
+  static TextStyle label() => GoogleFonts.beVietnamPro(
         color: AppColors.borderDark,
         fontSize: 16,
         fontWeight: FontWeight.w500,
         height: 1.5,
       );
 
-  static TextStyle button() => GoogleFonts.publicSans(
+  static TextStyle button() => GoogleFonts.beVietnamPro(
         color: Colors.white,
         fontSize: 16,
         fontWeight: FontWeight.w700,
         height: 1.5,
       );
 
-  static TextStyle body() => GoogleFonts.publicSans(
+  static TextStyle body() => GoogleFonts.beVietnamPro(
         color: AppColors.textMuted,
         fontSize: 14,
         fontWeight: FontWeight.w400,

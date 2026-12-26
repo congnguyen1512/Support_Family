@@ -168,7 +168,7 @@ class SafeZoneEmptyScreen extends StatelessWidget {
                       style: TextStyle(
                         color: Color(0xFF00ACB2),
                         fontSize: 24,
-                        fontFamily: 'Lexend',
+                        fontFamily: 'BeVietnamPro',
                         fontWeight: FontWeight.w700,
                         height: 1.33,
                       ),
@@ -184,7 +184,7 @@ class SafeZoneEmptyScreen extends StatelessWidget {
                         style: TextStyle(
                           color: Color(0xFF64748B),
                           fontSize: 14,
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontWeight: FontWeight.w400,
                           height: 1.63,
                         ),

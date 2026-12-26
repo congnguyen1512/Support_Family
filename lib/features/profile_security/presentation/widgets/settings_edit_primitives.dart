@@ -1,8 +1,9 @@
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 const Color kSettingsShellBackground = Color(0xFFF0F8F7);
-const Color kSettingsAccent = Color(0xFF17E8E8);
+const Color kSettingsAccent = Color(0xFF00ACB2);
 const Color kSettingsTitle = Color(0xFF111818);
 const Color kSettingsSubtitle = Color(0xFF638888);
 const Color kSettingsDivider = Color(0xFFF3F4F6);
@@ -30,43 +31,58 @@ class SettingsEditScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: kSettingsShellBackground,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _EditActionBar(
-                appBarTitle: appBarTitle,
-                onCancel: onCancel,
-                onSave: onSave,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: GoogleFonts.beVietnamPro(
-                  color: kSettingsTitle,
-                  fontSize: 34,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.85,
-                  height: 1.25,
-                ),
-              ),
-              if (description != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  description!,
+        child: Column(
+          children: [
+            AppBackHeaderBar(
+              title: appBarTitle,
+              onBack: onCancel,
+              trailing: TextButton(
+                onPressed: onSave,
+                child: Text(
+                  'Lưu',
                   style: GoogleFonts.beVietnamPro(
-                    color: kSettingsSubtitle,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    height: 1.5,
+                    color: AppHeaderTheme.title,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              ],
-              const SizedBox(height: 20),
-              ...children,
-            ],
-          ),
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.beVietnamPro(
+                        color: kSettingsTitle,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.85,
+                        height: 1.25,
+                      ),
+                    ),
+                    if (description != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        description!,
+                        style: GoogleFonts.beVietnamPro(
+                          color: kSettingsSubtitle,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    ...children,
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -147,7 +163,7 @@ class _SettingsEditTextScreenState extends State<SettingsEditTextScreen> {
               height: 1.5,
             ),
             decoration: InputDecoration(
-              border: InputBorder.none,
+              border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false,
               isDense: true,
               hintText: widget.initialValue,
               hintStyle: GoogleFonts.beVietnamPro(
@@ -335,7 +351,7 @@ class SettingsPasswordFieldRow extends StatelessWidget {
               ),
               decoration: const InputDecoration(
                 isDense: true,
-                border: InputBorder.none,
+                border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false,
                 hintText: '***************',
               ),
             ),
@@ -346,76 +362,3 @@ class SettingsPasswordFieldRow extends StatelessWidget {
   }
 }
 
-class _EditActionBar extends StatelessWidget {
-  const _EditActionBar({
-    required this.appBarTitle,
-    required this.onCancel,
-    required this.onSave,
-  });
-
-  final String appBarTitle;
-  final VoidCallback onCancel;
-  final VoidCallback onSave;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 26,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: onCancel,
-              style: TextButton.styleFrom(
-                foregroundColor: kSettingsAccent,
-                padding: EdgeInsets.zero,
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              icon: const Icon(Icons.chevron_left_rounded, size: 18),
-              label: Text(
-                'Hủy',
-                style: GoogleFonts.beVietnamPro(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w400,
-                  height: 1.5,
-                ),
-              ),
-            ),
-          ),
-          Text(
-            appBarTitle,
-            style: GoogleFonts.beVietnamPro(
-              color: kSettingsTitle,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              height: 1.5,
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: onSave,
-              style: TextButton.styleFrom(
-                foregroundColor: kSettingsAccent,
-                padding: EdgeInsets.zero,
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(
-                'Lưu',
-                style: GoogleFonts.beVietnamPro(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  height: 1.5,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

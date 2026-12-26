@@ -92,7 +92,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         const SizedBox(height: 24),
         Text(
           'Đặt lại mật khẩu',
-          style: GoogleFonts.lexend(
+          style: GoogleFonts.beVietnamPro(
             fontSize: 24,
             fontWeight: FontWeight.w700,
             color: AppColors.textDark,
@@ -102,7 +102,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         Text(
           'Nhập email hoặc số điện thoại đã đăng ký của bạn để nhận hướng dẫn khôi phục tài khoản Support Family.',
           textAlign: TextAlign.center,
-          style: GoogleFonts.lexend(
+          style: GoogleFonts.beVietnamPro(
             fontSize: 14,
             height: 1.5,
             color: AppColors.textSecondary,
@@ -131,7 +131,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             },
             decoration: InputDecoration(
               hintText: 'Email hoặc số điện thoại',
-              hintStyle: GoogleFonts.lexend(color: AppColors.textHint, fontSize: 14),
+              hintStyle: GoogleFonts.beVietnamPro(color: AppColors.textHint, fontSize: 14),
               prefixIcon: const Icon(Icons.mail_outline_rounded, color: AppColors.primary),
               suffixIcon: _identifierController.text.isNotEmpty
                   ? IconButton(
@@ -160,7 +160,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               Expanded(
                 child: Text(
                   _errorMessage!,
-                  style: GoogleFonts.lexend(color: Colors.redAccent, fontSize: 12),
+                  style: GoogleFonts.beVietnamPro(color: Colors.redAccent, fontSize: 12),
                 ),
               ),
             ],
@@ -191,7 +191,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   )
                 : Text(
                     'Gửi liên kết khôi phục',
-                    style: GoogleFonts.lexend(
+                    style: GoogleFonts.beVietnamPro(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -203,7 +203,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           onPressed: () => Navigator.pushReplacementNamed(context, AppRoutes.login),
           child: Text(
             'Quay lại đăng nhập',
-            style: GoogleFonts.lexend(
+            style: GoogleFonts.beVietnamPro(
               color: AppColors.primary,
               fontWeight: FontWeight.w600,
               fontSize: 14,
@@ -235,7 +235,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         const SizedBox(height: 24),
         Text(
           'Đã gửi yêu cầu khôi phục!',
-          style: GoogleFonts.lexend(
+          style: GoogleFonts.beVietnamPro(
             fontSize: 22,
             fontWeight: FontWeight.w700,
             color: AppColors.textDark,
@@ -247,7 +247,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: Text(
             'Nếu tài khoản tồn tại trong hệ thống Support Family, chúng tôi đã gửi email/tin nhắn hướng dẫn đặt lại mật khẩu đến ${_identifierController.text}.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.lexend(
+            style: GoogleFonts.beVietnamPro(
               fontSize: 14,
               height: 1.5,
               color: AppColors.textSecondary,
@@ -270,7 +270,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ),
             child: Text(
               'Quay lại Đăng nhập',
-              style: GoogleFonts.lexend(
+              style: GoogleFonts.beVietnamPro(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),

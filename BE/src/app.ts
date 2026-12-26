@@ -16,6 +16,9 @@ import medicalAppointmentsRoutes from './modules/medical-appointments/medical-ap
 import physicalActivitiesRoutes from './modules/physical-activities/physical-activities.routes';
 import healthTrackingRoutes from './modules/health-tracking/health-tracking.routes';
 import quickContactsRoutes from './modules/quick-contacts/quick-contacts.routes';
+import appControlRoutes from './modules/app-control/app-control.routes';
+import moodsRoutes from './modules/moods/moods.routes';
+import preferencesRoutes from './modules/preferences/preferences.routes';
 
 dotenv.config();
 
@@ -42,5 +45,8 @@ app.use('/api', medicalAppointmentsRoutes);
 app.use('/api', physicalActivitiesRoutes);
 app.use('/api', healthTrackingRoutes);
 app.use('/api', quickContactsRoutes);
+app.use('/api', appControlRoutes);
+app.use('/api', moodsRoutes);
+app.use('/api', preferencesRoutes);
 
 export default app;

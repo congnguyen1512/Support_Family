@@ -107,7 +107,7 @@ class _ReminderListEditableScreenState extends State<ReminderListEditableScreen>
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFF0FFF8), Colors.white],
+            colors: [AppColors.background, AppColors.background],
           ),
         ),
         child: SafeArea(
@@ -124,7 +124,7 @@ class _ReminderListEditableScreenState extends State<ReminderListEditableScreen>
                   style: TextStyle(
                     color: const Color(0xFF0C1D1A),
                     fontSize: ResponsiveHelper.sp(context, 24),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: FontWeight.w700,
                     height: 1.33,
                     letterSpacing: -0.6,
@@ -193,7 +193,7 @@ class _ReminderListEditableScreenState extends State<ReminderListEditableScreen>
                     style: TextStyle(
                       color: const Color(0xFF0F172A),
                       fontSize: ResponsiveHelper.sp(context, 18),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w700,
                       height: 1.56,
                     ),
@@ -211,7 +211,7 @@ class _ReminderListEditableScreenState extends State<ReminderListEditableScreen>
                         style: TextStyle(
                           color: const Color(0xFF00ACB2),
                           fontSize: ResponsiveHelper.sp(context, 14),
-                          fontFamily: 'Lexend',
+                          fontFamily: 'BeVietnamPro',
                           fontWeight: FontWeight.w500,
                           height: 1.43,
                         ),
@@ -330,7 +330,7 @@ class _ReminderListEditableScreenState extends State<ReminderListEditableScreen>
                     style: TextStyle(
                       color: Colors.black,
                       fontSize: ResponsiveHelper.sp(context, 16),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w700,
                       height: 1.5,
                     ),
@@ -340,7 +340,7 @@ class _ReminderListEditableScreenState extends State<ReminderListEditableScreen>
                     style: TextStyle(
                       color: const Color(0xFF64748B),
                       fontSize: ResponsiveHelper.sp(context, 14),
-                      fontFamily: 'Lexend',
+                      fontFamily: 'BeVietnamPro',
                       fontWeight: FontWeight.w400,
                       height: 1.43,
                     ),

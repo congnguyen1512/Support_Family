@@ -1,3 +1,4 @@
+import 'package:family_guard/core/widgets/app_back_header.dart';
 import 'package:family_guard/core/constants/app_routes.dart';
 import 'package:family_guard/core/di/app_dependencies.dart';
 import 'package:family_guard/core/routes/app_route_observer.dart';
@@ -34,10 +35,10 @@ class SettingsScreen extends StatelessWidget {
           children: [
             Column(
               children: [
-                const _SettingsHeader(),
+                const AppBackHeaderBar(title: 'Cài đặt', showLeading: false),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -99,7 +100,7 @@ class SettingsScreen extends StatelessWidget {
                             _MenuItemData(
                               icon: Icons.groups_2_outlined,
                               iconBg: const Color(0x3317E8E8),
-                              iconColor: const Color(0xFF00ACB1),
+                              iconColor: const Color(0xFF00ACB2),
                               label: 'Quản lý thành viên',
                               onTap: (ctx) => Navigator.pushNamed(
                                 ctx,
@@ -223,7 +224,7 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   'Đăng xuất?',
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF111818),
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
@@ -233,7 +234,7 @@ class SettingsScreen extends StatelessWidget {
                 Text(
                   'Nhấn OK để quay về màn hình đăng nhập, hoặc Hủy để ở lại.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.beVietnamPro(
                     color: const Color(0xFF638888),
                     fontSize: 14,
                     height: 1.45,
@@ -284,29 +285,6 @@ class SettingsScreen extends StatelessWidget {
       }
       Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
     }
-  }
-}
-
-class _SettingsHeader extends StatelessWidget {
-  const _SettingsHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      color: const Color(0xFFF0F8F7),
-      padding: const EdgeInsets.fromLTRB(20, 48, 20, 16),
-      child: Text(
-        'Cài đặt',
-        style: GoogleFonts.inter(
-          color: const Color(0xFF111818),
-          fontSize: 34,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.85,
-          height: 42.5 / 34,
-        ),
-      ),
-    );
   }
 }
 
@@ -430,7 +408,7 @@ class _ProfileCardState extends State<_ProfileCard> with RouteAware {
                         user.fullName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFF111818),
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
@@ -441,7 +419,7 @@ class _ProfileCardState extends State<_ProfileCard> with RouteAware {
                         email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.beVietnamPro(
                           color: const Color(0xFF638888),
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
@@ -485,7 +463,7 @@ class _ProfileInitials extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         initials,
-        style: GoogleFonts.inter(
+        style: GoogleFonts.beVietnamPro(
           color: const Color(0xFF334155),
           fontSize: 24,
           fontWeight: FontWeight.w700,
@@ -510,7 +488,7 @@ class _SectionBlock extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             title.toUpperCase(),
-            style: GoogleFonts.inter(
+            style: GoogleFonts.beVietnamPro(
               color: const Color(0xFF638888).withValues(alpha: 0.8),
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -581,7 +559,7 @@ class _SectionItem extends StatelessWidget {
             Expanded(
               child: Text(
                 item.label,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.beVietnamPro(
                   color: const Color(0xFF111818),
                   fontSize: 17,
                   fontWeight: FontWeight.w500,
@@ -645,7 +623,7 @@ class _LogoutButton extends StatelessWidget {
         child: Text(
           'Đăng xuất',
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.beVietnamPro(
             color: const Color(0xFFEF4444),
             fontSize: 17,
             fontWeight: FontWeight.w600,

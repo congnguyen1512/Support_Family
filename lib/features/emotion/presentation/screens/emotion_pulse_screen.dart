@@ -1,44 +1,93 @@
-﻿import 'package:flutter/material.dart';
 import 'package:family_guard/core/widgets/app_back_header.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:family_guard/features/emotion/data/mood_repository.dart';
+import 'package:flutter/material.dart';
 
+/// Biểu đồ cảm xúc 7 hoặc 30 ngày. Không truyền [member] thì xem của chính mình.
 class EmotionPulseScreen extends StatefulWidget {
-  const EmotionPulseScreen({super.key});
+  const EmotionPulseScreen({super.key, this.member});
+
+  final MemberMood? member;
 
   @override
   State<EmotionPulseScreen> createState() => _EmotionPulseScreenState();
 }
 
 class _EmotionPulseScreenState extends State<EmotionPulseScreen> {
-  bool weekly = true;
+  static const _repository = MoodRepository();
+
+  int _days = 7;
+  late Future<List<MoodEntry>> _entries = _load();
+
+  String get _name => widget.member?.name ?? 'Bạn';
+
+  Future<List<MoodEntry>> _load() =>
+      _repository.history(memberUid: widget.member?.uid, days: _days);
+
+  void _select(int days) => setState(() {
+    _days = days;
+    _entries = _load();
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF0F8F7),
       body: SafeArea(
-        child: Stack(
+        child: Column(
           children: [
-            const _TopDecoration(),
-            Positioned.fill(
+            const AppBackHeaderBar(title: 'Nhịp cảm xúc'),
+            Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(25, 8, 25, 24),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                 child: Column(
                   children: [
-                    _Header(onBack: () => Navigator.maybePop(context)),
-                    const SizedBox(height: 10),
-                    _Segment(
-                      weekly: weekly,
-                      onChanged: (value) => setState(() => weekly = value),
+                    SegmentedButton<int>(
+                      segments: const [
+                        ButtonSegment(value: 7, label: Text('7 ngày')),
+                        ButtonSegment(value: 30, label: Text('30 ngày')),
+                      ],
+                      selected: {_days},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (value) => _select(value.first),
                     ),
-                    const SizedBox(height: 24),
-                    const _MemberInfo(),
-                    const SizedBox(height: 24),
-                    const _ChartCard(),
-                    const SizedBox(height: 16),
-                    const _TrendCard(),
-                    const SizedBox(height: 16),
-                    const _StatsRow(),
+                    const SizedBox(height: 20),
+                    MoodAvatar(
+                      name: _name,
+                      avatarUrl: widget.member?.avatarUrl,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _name,
+                      style: const TextStyle(
+                        color: Color(0xFF1A3C40),
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    FutureBuilder<List<MoodEntry>>(
+                      future: _entries,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState != ConnectionState.done) {
+                          return const Padding(
+                            padding: EdgeInsets.all(60),
+                            child: CircularProgressIndicator(),
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          return Column(
+                            children: [
+                              const Text('Không tải được cảm xúc.'),
+                              TextButton(
+                                onPressed: () => _select(_days),
+                                child: const Text('Thử lại'),
+                              ),
+                            ],
+                          );
+                        }
+                        return _content(snapshot.data!);
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -48,545 +97,272 @@ class _EmotionPulseScreenState extends State<EmotionPulseScreen> {
       ),
     );
   }
-}
 
-class _TopDecoration extends StatelessWidget {
-  const _TopDecoration();
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Stack(
-        children: [
-          Positioned(
-            left: -136.08,
-            top: -71,
-            child: Container(
-              width: 235.08,
-              height: 211.52,
-              decoration: BoxDecoration(
-                color: const Color(0x6604D1D4),
-                borderRadius: BorderRadius.circular(62),
-              ),
-            ),
-          ),
-          Positioned(
-            left: -161,
-            top: -53.52,
-            child: Container(
-              width: 235.08,
-              height: 211.52,
-              decoration: BoxDecoration(
-                color: const Color(0xFF00ACB1),
-                borderRadius: BorderRadius.circular(62),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.onBack});
-
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppBackHeaderBar(
-      title: 'Nhịp cảm xúc',
-      onBack: onBack,
-      backgroundColor: Colors.transparent,
-    );
-  }
-}
-
-class _Segment extends StatelessWidget {
-  const _Segment({required this.weekly, required this.onChanged});
-
-  final bool weekly;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 310,
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFFF3F4F6)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: () => onChanged(true),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  color: weekly ? const Color(0xFF00ACB1) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(999),
-                  boxShadow: weekly
-                      ? const [
-                          BoxShadow(
-                            color: Color(0x1A000000),
-                            blurRadius: 6,
-                            offset: Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Text(
-                  'Theo tuần',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(
-                    color: weekly ? Colors.white : const Color(0xFF5D7A7D),
-                    fontSize: 14,
-                    fontWeight: weekly ? FontWeight.w600 : FontWeight.w500,
-                    height: 20 / 14,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: GestureDetector(
-              onTap: () => onChanged(false),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  color: !weekly ? const Color(0xFF00ACB1) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(999),
-                  boxShadow: !weekly
-                      ? const [
-                          BoxShadow(
-                            color: Color(0x1A000000),
-                            blurRadius: 6,
-                            offset: Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Text(
-                  'Theo tháng',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(
-                    color: !weekly ? Colors.white : const Color(0xFF5D7A7D),
-                    fontSize: 14,
-                    fontWeight: !weekly ? FontWeight.w600 : FontWeight.w500,
-                    height: 20 / 14,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MemberInfo extends StatelessWidget {
-  const _MemberInfo();
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _content(List<MoodEntry> entries) {
+    final good = entries.where((entry) => entry.mood.score >= 4).length;
+    final bad = entries.where((entry) => entry.mood.needsAttention).length;
     return Column(
       children: [
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              padding: const EdgeInsets.all(4),
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              child: ClipOval(
-                child: Image.network(
-                  'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80',
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) =>
-                      const Icon(Icons.person),
-                ),
-              ),
-            ),
-            Positioned(
-              right: -2,
-              bottom: -2,
-              child: Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF22C55E),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x6687E4DB),
-                      blurRadius: 0,
-                      spreadRadius: 4,
+        _card(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _CardTitle('Biểu đồ cảm xúc'),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 200,
+                child: Row(
+                  children: [
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        for (final mood in Mood.values)
+                          Icon(mood.icon, color: mood.color, size: 20),
+                        const SizedBox(height: 8),
+                      ],
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: CustomPaint(
+                        size: Size.infinite,
+                        painter: _MoodChartPainter(entries, _days),
+                      ),
                     ),
                   ],
                 ),
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _card(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _CardTitle('Nhận xét'),
+              const SizedBox(height: 8),
+              Text(
+                moodSummary(entries, _days),
+                style: const TextStyle(
+                  color: Color(0xFF5D7A7D),
+                  fontSize: 14,
+                  height: 1.6,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _stat(
+                Icons.thumb_up_alt,
+                const Color(0xFF16A34A),
+                good,
+                'Ngày vui vẻ',
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _stat(
+                Icons.priority_high,
+                const Color(0xFFEA580C),
+                bad,
+                'Ngày cần quan tâm',
+              ),
             ),
           ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Mẹ',
-          style: GoogleFonts.inter(
-            color: const Color(0xFF1A3C40),
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            height: 28 / 18,
-          ),
-        ),
-        Text(
-          'Cập nhật 2 giờ trước',
-          style: GoogleFonts.inter(
-            color: const Color(0xFF5D7A7D),
-            fontSize: 12,
-            fontWeight: FontWeight.w400,
-            height: 16 / 12,
-          ),
         ),
       ],
     );
   }
+
+  Widget _card(Widget child) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: child,
+  );
+
+  Widget _stat(IconData icon, Color color, int value, String label) => _card(
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CircleAvatar(
+          backgroundColor: color.withValues(alpha: 0.14),
+          child: Icon(icon, color: color, size: 20),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          '$value',
+          style: const TextStyle(
+            color: Color(0xFF1A3C40),
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        Text(
+          label,
+          style: const TextStyle(color: Color(0xFF5D7A7D), fontSize: 12),
+        ),
+      ],
+    ),
+  );
 }
 
-class _ChartCard extends StatelessWidget {
-  const _ChartCard();
+/// Chỉ mô tả đúng những gì đã ghi, không suy đoán nguyên nhân.
+String moodSummary(List<MoodEntry> entries, int days) {
+  if (entries.isEmpty) {
+    return 'Chưa có ngày nào được ghi trong $days ngày qua.';
+  }
+  final average =
+      entries.fold(0, (sum, entry) => sum + entry.mood.score) / entries.length;
+  final level = average >= 3.5
+      ? 'tích cực'
+      : average >= 2.5
+      ? 'bình thường'
+      : 'cần quan tâm';
+  return 'Đã ghi ${entries.length}/$days ngày. Cảm xúc chung: $level, '
+      'trung bình ${average.toStringAsFixed(1).replaceAll('.', ',')}/5.';
+}
+
+class _CardTitle extends StatelessWidget {
+  const _CardTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(
+      color: Color(0xFF1A3C40),
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+    ),
+  );
+}
+
+class MoodAvatar extends StatelessWidget {
+  const MoodAvatar({super.key, required this.name, this.avatarUrl});
+
+  final String name;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(21),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: const Color(0xFFF9FAFB)),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Biểu đồ cảm xúc',
-                style: GoogleFonts.inter(
-                  color: const Color(0xFF1A3C40),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  height: 24 / 16,
-                ),
-              ),
-              Row(
-                children: [
-                  Text(
-                    'Chi tiết',
-                    style: GoogleFonts.inter(
-                      color: const Color(0xFF00ACB1),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      height: 16 / 12,
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  const Icon(Icons.chevron_right, size: 14, color: Color(0xFF00ACB1)),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 192,
-            child: Row(
-              children: [
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
-                    Icon(Icons.sentiment_very_satisfied, color: Color(0xFF22C55E), size: 20),
-                    Icon(Icons.sentiment_satisfied, color: Color(0xFFEAB308), size: 20),
-                    Icon(Icons.sentiment_neutral, color: Color(0xFF94A3B8), size: 20),
-                    Icon(Icons.sentiment_dissatisfied, color: Color(0xFFF97316), size: 20),
-                    Icon(Icons.sentiment_very_dissatisfied, color: Color(0xFFEF4444), size: 20),
-                  ],
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _ChartCanvas(),
-                ),
-              ],
-            ),
-          ),
-        ],
+    final url = avatarUrl?.trim() ?? '';
+    return CircleAvatar(
+      radius: 30,
+      backgroundColor: const Color(0xFFDDF3F3),
+      foregroundImage: url.startsWith('http') ? NetworkImage(url) : null,
+      onForegroundImageError: url.startsWith('http') ? (_, _) {} : null,
+      child: Text(
+        name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+        style: const TextStyle(
+          color: Color(0xFF007A80),
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
 }
 
-class _ChartCanvas extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Stack(
-          children: [
-            CustomPaint(
-              size: Size(constraints.maxWidth, constraints.maxHeight),
-              painter: _ChartPainter(),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
-                    .map(
-                      (d) => Text(
-                        d,
-                        style: GoogleFonts.inter(
-                          color: const Color(0xFF5D7A7D),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          height: 15 / 10,
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
+class _MoodChartPainter extends CustomPainter {
+  _MoodChartPainter(this.entries, this.days);
 
-class _ChartPainter extends CustomPainter {
+  static const _labelHeight = 24.0;
+  static const _weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+  final List<MoodEntry> entries;
+  final int days;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final grid = Paint()
-      ..color = const Color(0xFFF3F4F6)
-      ..strokeWidth = 1
-      ..style = PaintingStyle.stroke;
+    final bottom = size.height - _labelHeight - 10;
+    double yOf(int score) => 10 + (bottom - 10) * (5 - score) / 4;
+    double xOf(int index) => 12 + (size.width - 24) * index / (days - 1);
 
-    for (int i = 0; i < 5; i++) {
-      final y = 12 + (size.height - 32) * i / 4;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    final grid = Paint()..color = const Color(0xFFF1F5F9);
+    for (var score = 1; score <= 5; score++) {
+      canvas.drawLine(
+        Offset(0, yOf(score)),
+        Offset(size.width, yOf(score)),
+        grid,
+      );
     }
 
-    final points = [
-      Offset(size.width * 0.02, size.height * 0.70),
-      Offset(size.width * 0.18, size.height * 0.40),
-      Offset(size.width * 0.34, size.height * 0.58),
-      Offset(size.width * 0.50, size.height * 0.33),
-      Offset(size.width * 0.66, size.height * 0.48),
-      Offset(size.width * 0.82, size.height * 0.42),
-      Offset(size.width * 0.98, size.height * 0.30),
-    ];
-
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    for (int i = 1; i < points.length; i++) {
-      final prev = points[i - 1];
-      final curr = points[i];
-      final cx = (prev.dx + curr.dx) / 2;
-      path.cubicTo(cx, prev.dy, cx, curr.dy, curr.dx, curr.dy);
-    }
-
-    final fill = Path.from(path)
-      ..lineTo(points.last.dx, size.height - 20)
-      ..lineTo(points.first.dx, size.height - 20)
-      ..close();
-
-    canvas.drawPath(
-      fill,
-      Paint()..color = const Color(0x3300ACB1),
-    );
-
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = const Color(0xFF0EA5A8)
-        ..strokeWidth = 6
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round,
-    );
-
-    final dotPaint = Paint()..color = const Color(0xFF0EA5A8);
-    for (final p in [points[1], points[3], points[5]]) {
-      canvas.drawCircle(p, 7, dotPaint);
-      canvas.drawCircle(p, 2.5, Paint()..color = Colors.white);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _TrendCard extends StatelessWidget {
-  const _TrendCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(21, 17, 21, 17),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: const Color(0x3387E4DB),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(Icons.auto_awesome, color: Color(0xFF0EA5A8), size: 18),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: RichText(
-                  text: TextSpan(
-                    style: GoogleFonts.beVietnamPro(
-                      color: const Color(0xFF1A3C40),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      height: 24 / 16,
-                    ),
-                    children: const [
-                      TextSpan(text: 'Xu hướng tuần này: '),
-                      TextSpan(text: 'Tích cực', style: TextStyle(color: Color(0xFF00ACB1))),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Tâm trạng của Mẹ ổn định ở mức cao. Các\nchỉ số cho thấy sự cải thiện rõ rệt vào cuối\ntuần, có thể liên quan đến thời gian nghỉ\nngơi.',
-            style: GoogleFonts.inter(
-              color: const Color(0xFF5D7A7D),
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              height: 22.75 / 14,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatsRow extends StatelessWidget {
-  const _StatsRow();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: const [
-        Expanded(
-          child: _StatCard(
-            icon: Icons.thumb_up_alt,
-            iconBg: Color(0xFFDCFCE7),
-            iconColor: Color(0xFF16A34A),
-            value: '5',
-            label: 'Số ngày vui vẻ',
+    final now = DateTime.now();
+    final first = DateTime(now.year, now.month, now.day - days + 1);
+    final step = days == 7 ? 1 : 7;
+    for (var index = days - 1; index >= 0; index -= step) {
+      final day = DateTime(first.year, first.month, first.day + index);
+      final text = TextPainter(
+        text: TextSpan(
+          text: days == 7
+              ? _weekdays[day.weekday - 1]
+              : '${day.day}/${day.month}',
+          style: const TextStyle(
+            color: Color(0xFF5D7A7D),
+            fontSize: 11,
+            fontFamily: 'BeVietnamPro',
           ),
         ),
-        SizedBox(width: 16),
-        Expanded(
-          child: _StatCard(
-            icon: Icons.priority_high,
-            iconBg: Color(0xFFFFEDD5),
-            iconColor: Color(0xFFEA580C),
-            value: '1',
-            label: 'Ngày cần quan tâm',
-          ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      text.paint(
+        canvas,
+        Offset(
+          (xOf(index) - text.width / 2).clamp(0, size.width - text.width),
+          size.height - _labelHeight + 6,
         ),
-      ],
-    );
+      );
+    }
+
+    // Ngày không ghi thì bỏ trống, đường chỉ nối hai ngày liền nhau.
+    final line = Paint()
+      ..color = const Color(0xFF00ACB2)
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    int? previousIndex;
+    Offset? previous;
+    for (final entry in entries) {
+      final index = DateTime.utc(
+        entry.date.year,
+        entry.date.month,
+        entry.date.day,
+      ).difference(DateTime.utc(first.year, first.month, first.day)).inDays;
+      if (index < 0 || index >= days) {
+        continue;
+      }
+      final point = Offset(xOf(index), yOf(entry.mood.score));
+      if (previous != null && previousIndex == index - 1) {
+        canvas.drawLine(previous, point, line);
+      }
+      previous = point;
+      previousIndex = index;
+    }
+    for (final entry in entries) {
+      final index = DateTime.utc(
+        entry.date.year,
+        entry.date.month,
+        entry.date.day,
+      ).difference(DateTime.utc(first.year, first.month, first.day)).inDays;
+      if (index >= 0 && index < days) {
+        canvas.drawCircle(
+          Offset(xOf(index), yOf(entry.mood.score)),
+          days == 7 ? 6 : 4,
+          Paint()..color = entry.mood.color,
+        );
+      }
+    }
   }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.icon,
-    required this.iconBg,
-    required this.iconColor,
-    required this.value,
-    required this.label,
-  });
-
-  final IconData icon;
-  final Color iconBg;
-  final Color iconColor;
-  final String value;
-  final String label;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 128),
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFF9FAFB)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 40,
-            height: 38,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Icon(icon, color: iconColor, size: 20),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: GoogleFonts.inter(
-              color: const Color(0xFF1A3C40),
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              height: 32 / 24,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
-              color: const Color(0xFF5D7A7D),
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              height: 16 / 12,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  bool shouldRepaint(_MoodChartPainter old) =>
+      old.entries != entries || old.days != days;
 }
-

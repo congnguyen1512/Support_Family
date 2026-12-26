@@ -3,6 +3,8 @@ import { safeZonesService } from '../safe-zones/safe-zones.service';
 import { UpdateMyLocationInput, UserLocationRecord } from './locations.types';
 
 export class LocationsService {
+  private retryBatteryAt = 0;
+
   async updateMyLocation(uid: string, input: UpdateMyLocationInput) {
     const updatedAt = input.timestamp ?? new Date().toISOString();
     console.log('[locations] updateMyLocation request', {
@@ -15,30 +17,41 @@ export class LocationsService {
       updatedAt,
     });
 
-    const { data, error } = await supabaseAdmin
-      .from('user_locations')
-      .upsert(
-        {
-          uid,
-          latitude: input.latitude,
-          longitude: input.longitude,
-          accuracy: input.accuracy ?? null,
-          speed: input.speed ?? null,
-          address: input.address ?? null,
-          street: input.street ?? null,
-          ward: input.ward ?? null,
-          district: input.district ?? null,
-          city: input.city ?? null,
-          country: input.country ?? null,
-          place_name: input.place_name ?? null,
-          updated_at: updatedAt,
-        },
-        {
-          onConflict: 'uid',
-        },
-      )
-      .select('*')
-      .single();
+    const row = {
+      uid,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      accuracy: input.accuracy ?? null,
+      speed: input.speed ?? null,
+      address: input.address ?? null,
+      street: input.street ?? null,
+      ward: input.ward ?? null,
+      district: input.district ?? null,
+      city: input.city ?? null,
+      country: input.country ?? null,
+      place_name: input.place_name ?? null,
+      updated_at: updatedAt,
+    };
+    const upsert = (values: Record<string, unknown>) =>
+      supabaseAdmin
+        .from('user_locations')
+        .upsert(values, { onConflict: 'uid' })
+        .select('*')
+        .single();
+
+    const sendBattery =
+      input.battery_level != null && Date.now() >= this.retryBatteryAt;
+    let { data, error } = await upsert(
+      sendBattery ? { ...row, battery_level: input.battery_level } : row,
+    );
+    if (error && sendBattery && error.message.includes('battery_level')) {
+      // Cot chua duoc tao: van luu vi tri, 10 phut sau moi thu lai voi pin.
+      this.retryBatteryAt = Date.now() + 10 * 60 * 1000;
+      console.warn(
+        '[locations] Thieu cot battery_level, hay chay BE/sql/add_battery_column.sql',
+      );
+      ({ data, error } = await upsert(row));
+    }
 
     if (error || !data) {
       throw new Error(error?.message || 'Khong cap nhat duoc vi tri');
@@ -52,21 +65,23 @@ export class LocationsService {
       address: data.address ?? null,
     });
 
-    await supabaseAdmin.from('location_history').insert({
-      uid,
-      latitude: input.latitude,
-      longitude: input.longitude,
-      accuracy: input.accuracy ?? null,
-      speed: input.speed ?? null,
-      address: input.address ?? null,
-      street: input.street ?? null,
-      ward: input.ward ?? null,
-      district: input.district ?? null,
-      city: input.city ?? null,
-      country: input.country ?? null,
-      place_name: input.place_name ?? null,
-      created_at: updatedAt,
-    });
+    if (input.save_history !== false) {
+      await supabaseAdmin.from('location_history').insert({
+        uid,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        accuracy: input.accuracy ?? null,
+        speed: input.speed ?? null,
+        address: input.address ?? null,
+        street: input.street ?? null,
+        ward: input.ward ?? null,
+        district: input.district ?? null,
+        city: input.city ?? null,
+        country: input.country ?? null,
+        place_name: input.place_name ?? null,
+        created_at: updatedAt,
+      });
+    }
 
     await safeZonesService.checkLocationForUser(
       uid,
@@ -162,6 +177,7 @@ export class LocationsService {
         city: location?.city ?? null,
         country: location?.country ?? null,
         place_name: location?.place_name ?? null,
+        battery_level: location?.battery_level ?? null,
         updated_at: location?.updated_at ?? null,
       };
     });

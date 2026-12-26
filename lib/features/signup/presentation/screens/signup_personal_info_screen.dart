@@ -122,7 +122,7 @@ class _SignupPersonalInfoScreenState extends State<SignupPersonalInfoScreen> {
               readOnly: true,
               onTap: _pickBirthDate,
               validator: _birthDateValidator,
-              trailing: const Icon(Icons.calendar_today_outlined, color: Color(0xFF07A9B0), size: 20),
+              trailing: const Icon(Icons.calendar_today_outlined, color: Color(0xFF00ACB2), size: 20),
             ),
             const SizedBox(height: 22),
             const SignupLabel(text: 'Giới tính'),
@@ -146,7 +146,7 @@ class _SignupPersonalInfoScreenState extends State<SignupPersonalInfoScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFF07A9B0)),
+                  borderSide: const BorderSide(color: Color(0xFF00ACB2)),
                 ),
                 errorBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),

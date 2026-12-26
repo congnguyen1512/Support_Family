@@ -132,7 +132,7 @@ class _KidHabitScreenState extends State<KidHabitScreen> {
                               height: 48,
                               decoration: BoxDecoration(
                                 color: selected
-                                    ? const Color(0xFF01ADB2)
+                                    ? const Color(0xFF00ACB2)
                                     : const Color(0xFFE9EFEF),
                                 shape: BoxShape.circle,
                               ),
@@ -214,7 +214,7 @@ class _EmotionBars extends StatelessWidget {
       Color(0x3301ADB2),
       Color(0x3301ADB2),
       Color(0x6601ADB2),
-      Color(0xFF01ADB2),
+      Color(0xFF00ACB2),
       Color(0x9901ADB2),
       Color(0x4D01ADB2),
       Color(0xCC01ADB2),

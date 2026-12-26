@@ -85,7 +85,7 @@ class KidChatListScreen extends StatelessWidget {
         child: Text(
           'Tin nhắn',
           textAlign: TextAlign.center,
-          style: GoogleFonts.lexend(
+          style: GoogleFonts.beVietnamPro(
             color: _text,
             fontSize: 24,
             fontWeight: FontWeight.w700,
@@ -157,7 +157,7 @@ class KidChatListScreen extends StatelessWidget {
                   backgroundColor: thread.person.accent,
                   child: Text(
                     thread.person.initial,
-                    style: GoogleFonts.lexend(
+                    style: GoogleFonts.beVietnamPro(
                       color: _text,
                       fontWeight: FontWeight.w700,
                     ),
@@ -190,7 +190,7 @@ class KidChatListScreen extends StatelessWidget {
                         child: Text(
                           thread.name,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.lexend(
+                          style: GoogleFonts.beVietnamPro(
                             color: _text,
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
@@ -210,7 +210,7 @@ class KidChatListScreen extends StatelessWidget {
                           ),
                           child: Text(
                             '${thread.unreadCount} mới',
-                            style: GoogleFonts.lexend(
+                            style: GoogleFonts.beVietnamPro(
                               color: _teal,
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -285,7 +285,7 @@ class KidChatListScreen extends StatelessWidget {
               const SizedBox(height: 18),
               Text(
                 'Bắt đầu nhanh',
-                style: GoogleFonts.lexend(
+                style: GoogleFonts.beVietnamPro(
                   color: _text,
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
@@ -358,7 +358,7 @@ class KidChatListScreen extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: GoogleFonts.lexend(
+                    style: GoogleFonts.beVietnamPro(
                       color: _text,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,

@@ -115,7 +115,7 @@ class _KidAutomationScreenState extends State<KidAutomationScreen> {
               Expanded(
                 child: KidSuggestionCard(
                   icon: Icons.nightlight_round,
-                  iconColor: const Color(0xFF01ADB2),
+                  iconColor: const Color(0xFF00ACB2),
                   backgroundColor: const Color(0x0D01ADB2),
                   borderColor: const Color(0x1A01ADB2),
                   title: 'Chế độ tập trung khi ngủ',

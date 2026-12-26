@@ -15,10 +15,17 @@ abstract class LocationRemoteDataSource {
     String? city,
     String? country,
     String? placeName,
+    int? batteryLevel,
+    bool saveHistory = true,
     String? timestamp,
   });
   Future<UserLocationModel?> getMyLocation();
   Future<List<UserLocationModel>> getFamilyLocations();
+  Future<List<UserLocationModel>> getLocationHistory({
+    required String memberId,
+    required DateTime from,
+    required DateTime to,
+  });
 }
 
 class LocationRemoteDataSourceImpl implements LocationRemoteDataSource {
@@ -30,6 +37,30 @@ class LocationRemoteDataSourceImpl implements LocationRemoteDataSource {
   @override
   Future<List<UserLocationModel>> getFamilyLocations() async {
     final response = await _apiClient.get(ApiEndpoints.locationsFamily);
+    final items = response is List ? response : const [];
+    return items
+        .whereType<Map>()
+        .map((item) => UserLocationModel.fromJson(Map<String, dynamic>.from(item)))
+        .toList();
+  }
+
+  @override
+  Future<List<UserLocationModel>> getLocationHistory({
+    required String memberId,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final query = Uri(
+      queryParameters: {
+        'member_uid': memberId,
+        'from': from.toUtc().toIso8601String(),
+        'to': to.toUtc().toIso8601String(),
+        'limit': '5000',
+      },
+    ).query;
+    final response = await _apiClient.get(
+      '${ApiEndpoints.locationsHistory}?$query',
+    );
     final items = response is List ? response : const [];
     return items
         .whereType<Map>()
@@ -62,6 +93,8 @@ class LocationRemoteDataSourceImpl implements LocationRemoteDataSource {
     String? city,
     String? country,
     String? placeName,
+    int? batteryLevel,
+    bool saveHistory = true,
     String? timestamp,
   }) async {
     final response = await _apiClient.post(
@@ -78,6 +111,8 @@ class LocationRemoteDataSourceImpl implements LocationRemoteDataSource {
         'city': city,
         'country': country,
         'place_name': placeName,
+        'battery_level': batteryLevel,
+        'save_history': saveHistory,
         'timestamp': timestamp,
       },
     );

@@ -139,7 +139,7 @@ class _ReminderManagementScreenState extends State<ReminderManagementScreen> {
             style: const TextStyle(
               color: AppColors.primaryDark,
               fontSize: 18,
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w700,
               height: 1.56,
             ),
@@ -257,7 +257,7 @@ class _ReminderManagementScreenState extends State<ReminderManagementScreen> {
               style: TextStyle(
                 color: AppColors.primaryDark,
                 fontSize: nameSz,
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w700,
                 height: 1.43,
               ),
@@ -271,7 +271,7 @@ class _ReminderManagementScreenState extends State<ReminderManagementScreen> {
               style: TextStyle(
                 color: AppColors.primary,
                 fontSize: roleSz,
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w500,
                 height: 1.5,
               ),
@@ -328,7 +328,7 @@ class _ReminderManagementScreenState extends State<ReminderManagementScreen> {
               style: TextStyle(
                 color: AppColors.primary,
                 fontSize: addLabelSz,
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w700,
                 height: 1.5,
               ),
@@ -355,7 +355,7 @@ class _ReminderManagementScreenState extends State<ReminderManagementScreen> {
             style: TextStyle(
               color: AppColors.primaryDark,
               fontSize: sectionTitleSz,
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w700,
               height: 1.56,
             ),
@@ -444,7 +444,7 @@ class _ReminderManagementScreenState extends State<ReminderManagementScreen> {
               style: TextStyle(
                 color: AppColors.primaryDark,
                 fontSize: titleSz,
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w700,
                 height: 1.25,
               ),

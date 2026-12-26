@@ -148,7 +148,7 @@ class _LowerSection extends StatelessWidget {
           Text(
             'Chào mừng bạn đến với\nSupport Family',
             textAlign: TextAlign.center,
-            style: GoogleFonts.publicSans(
+            style: GoogleFonts.beVietnamPro(
               color: Colors.black,
               fontSize: 30,
               fontWeight: FontWeight.w700,
@@ -163,7 +163,7 @@ class _LowerSection extends StatelessWidget {
             'Kết nối, bảo vệ và cập nhật thông tin với\n'
             'cập nhật theo thời gian thực.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.publicSans(
+            style: GoogleFonts.beVietnamPro(
               color: FamilyGuardSplashScreen._bodyText,
               fontSize: 16,
               fontWeight: FontWeight.w400,
@@ -191,7 +191,7 @@ class _LowerSection extends StatelessWidget {
                   ),
               child: Text(
                 'BẮT ĐẦU',
-                style: GoogleFonts.publicSans(
+                style: GoogleFonts.beVietnamPro(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -209,7 +209,7 @@ class _LowerSection extends StatelessWidget {
                 child: Text.rich(
                   TextSpan(
                     text: 'Bạn đã có tài khoản? ',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.beVietnamPro(
                       color: Colors.black,
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
@@ -218,7 +218,7 @@ class _LowerSection extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: 'Đăng nhập',
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.beVietnamPro(
                           color: FamilyGuardSplashScreen._brandTeal,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,

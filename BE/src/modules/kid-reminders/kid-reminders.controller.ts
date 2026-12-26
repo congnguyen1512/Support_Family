@@ -17,7 +17,11 @@ export class KidRemindersController {
         });
       }
 
-      const data = await kidRemindersService.listByMember(req.userId!, memberUid);
+      const data = await kidRemindersService.listByMember(
+        req.userId!,
+        memberUid,
+        req.query.all === 'true',
+      );
       return res.status(200).json({ data });
     } catch (error: any) {
       return res.status(400).json({

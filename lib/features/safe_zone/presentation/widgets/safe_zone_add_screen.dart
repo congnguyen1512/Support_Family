@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:family_guard/core/widgets/app_map_layer.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:family_guard/core/utils/responsive/responsive.dart';
@@ -180,7 +181,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
             _buildAppBar(topPadding),
             if (_currentStep == 0)
               Positioned(
-                top: topPadding + 72,
+                top: topPadding + 84,
                 left: 16,
                 right: 16,
                 child: _buildSearchBar(),
@@ -321,27 +322,29 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
       top: 0,
       left: 0,
       right: 0,
-      child: SafeArea(
-        bottom: false,
-        child: AppBackHeaderBar(
-          title: titles[_currentStep],
-          backgroundColor: Colors.transparent,
-          onBack: _prevStep,
-          trailingAreaWidth: 72,
-          trailing: _currentStep > 0
-              ? TextButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  child: Text(
-                    'Hủy',
-                    style: TextStyle(
-                      color: const Color(0xFF00ACB2),
-                      fontSize: ResponsiveHelper.sp(context, 16),
-                      fontFamily: 'Lexend',
-                      fontWeight: FontWeight.w500,
+      // Nền đặc để tiêu đề không lẫn vào bản đồ phía sau.
+      child: ColoredBox(
+        color: AppColors.background,
+        child: SafeArea(
+          bottom: false,
+          child: AppBackHeaderBar(
+            title: titles[_currentStep],
+            onBack: _prevStep,
+            trailing: _currentStep > 0
+                ? TextButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    child: Text(
+                      'Hủy',
+                      style: TextStyle(
+                        color: const Color(0xFF00ACB2),
+                        fontSize: ResponsiveHelper.sp(context, 16),
+                        fontFamily: 'BeVietnamPro',
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                )
-              : null,
+                  )
+                : null,
+          ),
         ),
       ),
     );
@@ -452,10 +455,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
               initialZoom: 15,
             ),
             children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.example.figma_app',
-              ),
+              const AppMapLayer(),
               CircleLayer(
                 circles: [
                   CircleMarker(
@@ -535,17 +535,17 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
         style: TextStyle(
           color: const Color(0xFF0C1D1A),
           fontSize: ResponsiveHelper.sp(context, 16),
-          fontFamily: 'Lexend',
+          fontFamily: 'BeVietnamPro',
         ),
         decoration: InputDecoration(
           hintText: 'Tìm kiếm địa chỉ hoặc vị trí...',
           hintStyle: TextStyle(
             color: const Color(0x9900ACB2),
             fontSize: ResponsiveHelper.sp(context, 16),
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
           ),
           prefixIcon: const Icon(Icons.search_rounded, color: Color(0x9900ACB2), size: 20),
-          border: InputBorder.none,
+          border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
         ),
       ),
@@ -589,7 +589,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
         style: TextStyle(
           color: const Color(0xFF00ACB2),
           fontSize: ResponsiveHelper.sp(context, 14),
-          fontFamily: 'Lexend',
+          fontFamily: 'BeVietnamPro',
           fontWeight: FontWeight.w400,
           height: 1.43,
           letterSpacing: 0.70,
@@ -611,17 +611,17 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
           style: TextStyle(
             color: const Color(0xFF0C1D1A),
             fontSize: ResponsiveHelper.sp(context, 16),
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
           ),
           decoration: InputDecoration(
             hintText: 'Ví dụ: Nhà riêng, Công viên...',
             hintStyle: TextStyle(
               color: const Color(0xFF9CA3AF),
               fontSize: ResponsiveHelper.sp(context, 16),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
             ),
             prefixIcon: const Icon(Icons.edit_location_alt_rounded, color: Color(0xFF00ACB2), size: 20),
-            border: InputBorder.none,
+            border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false,
             contentPadding: const EdgeInsets.symmetric(vertical: 16),
           ),
         ),
@@ -637,7 +637,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
               style: TextStyle(
                 color: const Color(0xFF00ACB2),
                 fontSize: ResponsiveHelper.sp(context, 14),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w400,
                 height: 1.43,
                 letterSpacing: 0.70,
@@ -648,7 +648,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
               style: TextStyle(
                 color: const Color(0xFF00ACB2),
                 fontSize: ResponsiveHelper.sp(context, 18),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w700,
                 height: 1.56,
               ),
@@ -691,7 +691,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
       style: TextStyle(
         color: const Color(0x9900ACB2),
         fontSize: ResponsiveHelper.sp(context, 12),
-        fontFamily: 'Lexend',
+        fontFamily: 'BeVietnamPro',
         fontWeight: FontWeight.w500,
         height: 1.33,
       ),
@@ -730,7 +730,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
         style: TextStyle(
           color: const Color(0xCC00ACB2),
           fontSize: ResponsiveHelper.sp(context, 14),
-          fontFamily: 'Lexend',
+          fontFamily: 'BeVietnamPro',
           fontWeight: FontWeight.w400,
           height: 1.43,
           letterSpacing: 0.70,
@@ -761,13 +761,13 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
               style: TextStyle(
                 color: const Color(0xFF0C1D1A),
                 fontSize: ResponsiveHelper.sp(context, 16),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w400,
                 height: 1.50,
               ),
               decoration: const InputDecoration(
                 contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-                border: InputBorder.none,
+                border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false,
                 hintText: 'Nhập tên vùng...',
                 hintStyle: TextStyle(color: Color(0xFF9CA3AF)),
               ),
@@ -799,7 +799,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
               style: TextStyle(
                 color: const Color(0xFF6B7280),
                 fontSize: ResponsiveHelper.sp(context, 16),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w400,
                 height: 1.50,
               ),
@@ -821,7 +821,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
             style: TextStyle(
               color: const Color(0xCC00ACB2),
               fontSize: ResponsiveHelper.sp(context, 14),
-              fontFamily: 'Lexend',
+              fontFamily: 'BeVietnamPro',
               fontWeight: FontWeight.w400,
               height: 1.43,
               letterSpacing: 0.70,
@@ -838,7 +838,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
               style: TextStyle(
                 color: const Color(0xFF00ACB2),
                 fontSize: ResponsiveHelper.sp(context, 12),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: FontWeight.w700,
                 height: 1.33,
               ),
@@ -878,7 +878,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
               style: TextStyle(
                 color: isSelected ? const Color(0xFF00ACB2) : const Color(0xFF4B5563),
                 fontSize: ResponsiveHelper.sp(context, 14),
-                fontFamily: 'Lexend',
+                fontFamily: 'BeVietnamPro',
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 height: 1.43,
               ),
@@ -940,7 +940,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
                   style: TextStyle(
                     color: isSelected ? const Color(0xFF0C1D1A) : const Color(0xFF6B7280),
                     fontSize: ResponsiveHelper.sp(context, 14),
-                    fontFamily: 'Lexend',
+                    fontFamily: 'BeVietnamPro',
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                     height: 1.43,
                   ),
@@ -982,12 +982,12 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
                     Text('Hoạt động theo giờ', style: TextStyle(
                       color: const Color(0xFF0C1D1A),
                       fontSize: ResponsiveHelper.sp(context, 16),
-                      fontFamily: 'Lexend', fontWeight: FontWeight.w700, height: 1.50,
+                      fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w700, height: 1.50,
                     )),
                     Text('Chỉ thông báo trong khung giờ này', style: TextStyle(
                       color: const Color(0xFF9CA3AF),
                       fontSize: ResponsiveHelper.sp(context, 12),
-                      fontFamily: 'Lexend', fontWeight: FontWeight.w400, height: 1.33,
+                      fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w400, height: 1.33,
                     )),
                   ],
                 ),
@@ -1032,7 +1032,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
                     Text('Khung giờ hiện tại', style: TextStyle(
                       color: const Color(0xFF4B5563),
                       fontSize: ResponsiveHelper.sp(context, 14),
-                      fontFamily: 'Lexend', fontWeight: FontWeight.w500, height: 1.43,
+                      fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w500, height: 1.43,
                     )),
                     GestureDetector(
                       onTap: () => Navigator.of(context).pushNamed(AppRoutes.safeZoneTimeRules),
@@ -1048,7 +1048,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
                             Text('08:00 - 18:00', style: TextStyle(
                               color: const Color(0xFF00ACB2),
                               fontSize: ResponsiveHelper.sp(context, 16),
-                              fontFamily: 'Lexend', fontWeight: FontWeight.w700, height: 1.50,
+                              fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w700, height: 1.50,
                             )),
                             const SizedBox(width: 8),
                             const Icon(Icons.chevron_right_rounded, color: Color(0xFF00ACB2), size: 20),
@@ -1095,7 +1095,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
         style: TextStyle(
           color: const Color(0xFF0C1D1A),
           fontSize: ResponsiveHelper.sp(context, 16),
-          fontFamily: 'Lexend',
+          fontFamily: 'BeVietnamPro',
           fontWeight: FontWeight.w700,
           height: 1.50,
         ),
@@ -1133,10 +1133,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
                   interactionOptions: InteractionOptions(flags: InteractiveFlag.none),
                 ),
                 children: [
-                  TileLayer(
-                    urlTemplate: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.example.figma_app',
-                  ),
+                  const AppMapLayer(),
                 ],
               ),
             ),
@@ -1149,13 +1146,13 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
                 Text('Nhà riêng', style: TextStyle(
                   color: const Color(0xFF00ACB2),
                   fontSize: ResponsiveHelper.sp(context, 18),
-                  fontFamily: 'Lexend', fontWeight: FontWeight.w700, height: 1.56,
+                  fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w700, height: 1.56,
                 )),
                 const SizedBox(height: 4),
                 Text('123 Đường ABC, Quận 1, TP.\nHCM', style: TextStyle(
                   color: const Color(0xFF6B7280),
                   fontSize: ResponsiveHelper.sp(context, 14),
-                  fontFamily: 'Lexend', fontWeight: FontWeight.w400, height: 1.63,
+                  fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w400, height: 1.63,
                 )),
               ],
             ),
@@ -1204,7 +1201,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
                   style: TextStyle(
                     color: isSelected ? Colors.white : const Color(0xFF4B5563),
                     fontSize: ResponsiveHelper.sp(context, 16),
-                    fontFamily: 'Lexend', fontWeight: FontWeight.w500, height: 1.50,
+                    fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w500, height: 1.50,
                   ),
                 ),
               ),
@@ -1262,7 +1259,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
             child: Text(label, style: TextStyle(
               color: const Color(0xFF0C1D1A),
               fontSize: ResponsiveHelper.sp(context, 16),
-              fontFamily: 'Lexend', fontWeight: FontWeight.w500, height: 1.50,
+              fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w500, height: 1.50,
             )),
           ),
           GestureDetector(
@@ -1303,14 +1300,14 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
           Text('Người thân', style: TextStyle(
             color: const Color(0xFF0C1D1A),
             fontSize: ResponsiveHelper.sp(context, 16),
-            fontFamily: 'Lexend', fontWeight: FontWeight.w700, height: 1.50,
+            fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w700, height: 1.50,
           )),
           TextButton(
             onPressed: () => Navigator.of(context).pushNamed(AppRoutes.safeZoneSelectMember),
             child: Text('+ Thêm mới', style: TextStyle(
               color: const Color(0xFF00ACB2),
               fontSize: ResponsiveHelper.sp(context, 14),
-              fontFamily: 'Lexend', fontWeight: FontWeight.w400, height: 1.43,
+              fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w400, height: 1.43,
             )),
           ),
         ],
@@ -1335,7 +1332,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
           style: TextStyle(
             color: Color(0xFF6B7280),
             fontSize: 14,
-            fontFamily: 'Lexend',
+            fontFamily: 'BeVietnamPro',
           ),
         ),
       );
@@ -1379,7 +1376,7 @@ class _SafeZoneAddScreenState extends State<SafeZoneAddScreen>
                     child: Text(c.name, style: TextStyle(
                       color: const Color(0xFF0C1D1A),
                       fontSize: ResponsiveHelper.sp(context, 16),
-                      fontFamily: 'Lexend', fontWeight: FontWeight.w500, height: 1.50,
+                      fontFamily: 'BeVietnamPro', fontWeight: FontWeight.w500, height: 1.50,
                     )),
                   ),
                   AnimatedContainer(
