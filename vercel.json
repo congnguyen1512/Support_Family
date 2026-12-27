@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --prefix caregiver_web",
+  "buildCommand": "npm run build --prefix caregiver_web",
+  "outputDirectory": "caregiver_web/dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
